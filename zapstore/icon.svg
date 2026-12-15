@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512">
+  <defs>
+    <radialGradient id="glow" cx="54" cy="42" r="24" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7CFC5A" stop-opacity="0.28"/><stop offset="1" stop-color="#7CFC5A" stop-opacity="0"/></radialGradient>
+    <linearGradient id="pick" x1="0" y1="56" x2="0" y2="92" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8FD86E"/><stop offset="1" stop-color="#3E9A2E"/></linearGradient>
+    <linearGradient id="leaf" x1="0" y1="38.5" x2="0" y2="49.5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#A3EC82"/><stop offset="1" stop-color="#5BBF45"/></linearGradient>
+  </defs>
+  <rect x="18" y="18" width="72" height="72" rx="16" fill="#18181B"/>
+  <g transform="translate(0,-8) translate(54,62) scale(0.88) translate(-54,-62)">
+    <circle cx="54" cy="42" r="24" fill="url(#glow)"/>
+    <path d="M28,63 C28,57 41,56.5 54,56.5 C67,56.5 80,57 80,63 C80,73 63,86 54,92 C45,86 28,73 28,63 Z" fill="url(#pick)" stroke="#0B0B0C" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M33,65.5 H75 M37,71.5 H71 M42,77.5 H66" stroke="#0B0B0C" stroke-width="1.3" stroke-linecap="round" stroke-opacity="0.45" fill="none"/>
+    <g fill="#0B0B0C" fill-opacity="0.8"><circle cx="48.8" cy="71.5" r="2.3"/><circle cx="59.3" cy="65.5" r="2.3"/><circle cx="55" cy="77.5" r="2.3"/></g>
+    <path d="M54,59 C54,54.5 52,51.5 49.5,49.5 M54,59 C54,54.5 56,51.5 58.5,49.5" stroke="#0B0B0C" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <path d="M54,59 C54,54.5 52,51.5 49.5,49.5 M54,59 C54,54.5 56,51.5 58.5,49.5" stroke="#6FCB55" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <path d="M49.5,49.5 Q51.6,38.1 40,38.5 Q37.9,49.9 49.5,49.5 Z" fill="url(#leaf)" stroke="#0B0B0C" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M58.5,49.5 Q56.4,38.1 68,38.5 Q70.1,49.9 58.5,49.5 Z" fill="url(#leaf)" stroke="#0B0B0C" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M48.5,48.1 Q45,44.1 42,40.5 M45.7,44.9 l0.1,-2.6 M45.7,44.9 l-2.6,0.1 M59.5,48.1 Q63,44.1 66,40.5 M62.3,44.9 l-0.1,-2.6 M62.3,44.9 l2.6,0.1" stroke="#0B0B0C" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+    <g fill="#FFFFFF"><circle cx="41.8" cy="39.9" r="0.9"/><circle cx="66.2" cy="39.9" r="0.9"/><circle cx="39.7" cy="45.1" r="0.6"/><circle cx="68.3" cy="45.1" r="0.6"/></g>
+  </g>
+</svg>

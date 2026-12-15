@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="color_bg">#f4f6f1</color>
+    <color name="color_surface">#ffffff</color>
+    <color name="color_accent">#2e7d23</color>
+    <color name="color_on_accent">#ffffff</color>
+    <color name="color_text">#18181b</color>
+    <color name="color_text_muted">#52525b</color>
+    <color name="color_border">#d7ddd0</color>
+    <color name="color_tab_bg">#fbfcf9</color>
+</resources>

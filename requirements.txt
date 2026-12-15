@@ -1,0 +1,14 @@
+# basic-pitch si installa a parte con --no-deps (vedi install.sh): il suo tensorflow fissato
+# non esiste per Python 3.12, e qui usiamo il modello ONNX.
+onnxruntime
+librosa
+mido
+pretty-midi
+resampy<0.4.3
+mir-eval
+scikit-learn
+scipy
+soundfile
+setuptools<70
+# separazione della chitarra (--separa): torch CPU + demucs
+demucs

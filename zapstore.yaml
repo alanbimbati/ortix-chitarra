@@ -1,0 +1,29 @@
+release_source: ./android/app/build/outputs/apk/release/dev.ortix.chitarra-1.0.0.apk
+name: Chitarra Ortix
+summary: Dalla canzone alla tablatura per chitarra, direttamente sul telefono e senza internet.
+description: |
+  **Chitarra Ortix** ascolta una canzone e la trascrive per chitarra: note, tablatura, accordi e spartito.
+
+  - **Scegli un file audio** (mp3, m4a, ogg, flac, wav…) oppure **condividilo** da un'altra app: in pochi secondi ottieni la tablatura con corda e tasto, divisa in battute.
+  - **Accordi e tonalità** riconosciuti automaticamente, anche con i nomi in Do Re Mi.
+  - **Diteggiatura comoda**: per ogni accordo l'app sceglie posizioni basse, corde a vuoto e pochi spostamenti della mano.
+  - **Accordature** standard, drop D, mezzo tono sotto, open G, open D e DADGAD, più il **capotasto**.
+  - **Ascolta** la trascrizione per controllarla a orecchio.
+  - **Esporta** la tablatura in testo, lo **spartito in MusicXML** (pentagramma + TAB, da aprire in MuseScore o TuxGuitar) e il **MIDI**.
+
+  La trascrizione usa il modello open source basic-pitch di Spotify e avviene **tutta sul telefono**: nessun file viene inviato, nessun account, nessuna pubblicità. Funziona meglio con la chitarra sola o in primo piano; con la band completa le altre parti finiscono nella trascrizione. Non riconosce ancora bending, slide e hammer-on.
+
+  Codice aperto (MIT). Esiste anche una versione per computer che isola la chitarra dal mix e crea una sessione per il DAW SoundCraft. Altro su https://ortix.vercel.app/
+
+  ---
+
+  **Chitarra Ortix** turns a song into guitar tablature on your phone: notes with string and fret, chords, key, and a MusicXML score (staff + TAB) and MIDI to export. Transcription runs fully on-device with Spotify's open-source basic-pitch model. Offline, no ads, no account, open source (MIT). In-app text is in Italian.
+license: MIT
+website: https://ortix.vercel.app/
+tags: [music, guitar, tablature, transcription, offline]
+icon: ./zapstore/icon-512.png
+images:
+  - ./zapstore/shot1.png
+  - ./zapstore/shot2.png
+  - ./zapstore/shot3.png
+  - ./zapstore/shot4.png

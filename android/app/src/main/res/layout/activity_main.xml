@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="16dp">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:paddingBottom="16dp">
+            <ImageView android:layout_width="56dp" android:layout_height="56dp"
+                android:src="@mipmap/ic_launcher" android:contentDescription="@null" />
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:orientation="vertical" android:paddingStart="12dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/app_name" android:textSize="24sp" android:textStyle="bold"
+                    android:textColor="@color/color_text" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Dalla canzone alla tablatura" style="@style/Label" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <Button android:id="@+id/pick" style="@style/Button.Accent"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp" android:text="🎸  Scegli una canzone" />
+
+        <LinearLayout android:id="@+id/progressCard" style="@style/Card" android:visibility="gone"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/progressTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="@color/color_text" android:textSize="16sp" android:textStyle="bold"
+                android:maxLines="2" android:ellipsize="end" />
+            <TextView android:id="@+id/progressStage" style="@style/Label" android:paddingTop="4dp"
+                android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <ProgressBar android:id="@+id/progressBar" style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:max="1000"
+                android:paddingTop="8dp" android:progressTint="@color/color_accent" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <TextView style="@style/Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Accordatura" />
+            <Spinner android:id="@+id/tuning" android:layout_width="match_parent" android:layout_height="48dp" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="8dp">
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+                    <TextView style="@style/Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Capotasto" />
+                    <Spinner android:id="@+id/capo" android:layout_width="match_parent" android:layout_height="48dp" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="12dp">
+                    <TextView style="@style/Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tempo (BPM)" />
+                    <EditText android:id="@+id/bpm" android:layout_width="match_parent" android:layout_height="48dp"
+                        android:hint="automatico" android:inputType="number" android:maxLength="3"
+                        android:textColor="@color/color_text" android:textColorHint="@color/color_text_muted" android:backgroundTint="@color/color_border" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="8dp">
+                <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Sensibilità: più alta trova più note, anche false" />
+                <TextView android:id="@+id/sensValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/color_text" />
+            </LinearLayout>
+            <SeekBar android:id="@+id/sensitivity" android:layout_width="match_parent" android:layout_height="40dp"
+                android:max="8" android:progressTint="@color/color_accent" android:thumbTint="@color/color_accent" />
+
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/latin" android:layout_width="match_parent" android:layout_height="48dp"
+                android:text="Nomi degli accordi in Do Re Mi" android:textColor="@color/color_text" />
+        </LinearLayout>
+
+        <TextView style="@style/Label" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:paddingBottom="16dp" android:lineSpacingMultiplier="1.15"
+            android:text="Funziona meglio con chitarra sola o in primo piano. Tutto avviene sul telefono: nessun file viene inviato." />
+
+        <TextView android:id="@+id/historyTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Trascrizioni" android:textSize="18sp" android:textStyle="bold" android:textColor="@color/color_text"
+            android:paddingBottom="8dp" />
+        <TextView android:id="@+id/empty" style="@style/Label" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Ancora nessuna. Scegli un file audio (mp3, m4a, ogg, flac, wav) o condividilo da un'altra app." />
+        <LinearLayout android:id="@+id/history" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+</ScrollView>

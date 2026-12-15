@@ -1,0 +1,118 @@
+"""chitarratab: da una canzone a tablatura e spartito per chitarra."""
+import argparse
+import logging
+import pathlib
+import sys
+import tempfile
+
+from . import chords as chordmod
+from .fretboard import assign_frets
+from .model import TUNINGS
+from .render_text import render_tab, string_labels
+from .render_xml import to_midi, to_musicxml
+from .rhythm import beat_grid, estimate_key, quantize
+from .soundcraft import build_session
+from .transcribe import decode_with_soundcraft, separate_guitar, transcribe
+
+log = logging.getLogger("chitarratab")
+
+
+def parse_tuning(s):
+    if s in TUNINGS:
+        return TUNINGS[s]
+    vals = [int(x) for x in s.split(",")]
+    if len(vals) not in (6, 7):
+        raise argparse.ArgumentTypeError("accordatura: nome noto o 6/7 note MIDI separate da virgole")
+    return vals
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="chitarratab", description=__doc__)
+    ap.add_argument("audio", type=pathlib.Path, help="mp3, wav, flac, m4a, ogg, mp4...")
+    ap.add_argument("-o", "--out", type=pathlib.Path, help="cartella di uscita (default: <nome>_tab)")
+    ap.add_argument("--separa", action="store_true",
+                    help="isola la chitarra con demucs prima di trascrivere (brani con band completa)")
+    ap.add_argument("--accordatura", type=parse_tuning, default="standard",
+                    help="standard, drop-d, half-down, open-g, open-d, dadgad o note MIDI (40,45,50,55,59,64)")
+    ap.add_argument("--capo", type=int, default=0)
+    ap.add_argument("--bpm", type=float, help="tempo fisso invece di quello rilevato")
+    ap.add_argument("--battiti", type=int, default=4, help="battiti per battuta (default 4)")
+    ap.add_argument("--levare", type=int, default=0, help="battiti in levare prima della battuta 1")
+    ap.add_argument("--max-tasto", type=int, default=20)
+    ap.add_argument("--sensibilita", type=float, default=0.4,
+                    help="0.1-0.9: più alta = più note rilevate (ma anche più note false)")
+    ap.add_argument("--latino", action="store_true", help="accordi in Do Re Mi")
+    ap.add_argument("--battute-per-riga", type=int, default=4)
+    ap.add_argument("--no-soundcraft", action="store_true", help="non creare la sessione SoundCraft")
+    ap.add_argument("-v", "--verbose", action="store_true")
+    a = ap.parse_args(argv)
+    logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO, format="%(message)s")
+
+    if not a.audio.exists():
+        ap.error(f"file non trovato: {a.audio}")
+    tuning = a.accordatura if isinstance(a.accordatura, list) else parse_tuning(a.accordatura)
+    opens = [t + a.capo for t in tuning]
+    out = a.out or a.audio.with_name(a.audio.stem + "_tab")
+    out.mkdir(parents=True, exist_ok=True)
+    name = a.audio.stem
+
+    with tempfile.TemporaryDirectory(prefix="chitarratab_") as tmp:
+        tmp = pathlib.Path(tmp)
+        log.info("1/5 decodifica audio (SoundCraft)")
+        wav = decode_with_soundcraft(a.audio, tmp / f"{name}.wav")
+        source = wav
+        if a.separa:
+            log.info("2/5 separazione della chitarra (demucs)")
+            stem = separate_guitar(wav, tmp)
+            source = tmp / f"{name} chitarra.wav"
+            source.write_bytes(stem.read_bytes())
+        else:
+            log.info("2/5 separazione saltata (usa --separa per brani con band completa)")
+
+        log.info("3/5 trascrizione polifonica (basic-pitch)")
+        onset = 1.0 - min(0.9, max(0.1, a.sensibilita))
+        notes = transcribe(source, min(opens), max(opens) + a.max_tasto, onset_threshold=onset)
+        log.info("    %d note rilevate", len(notes))
+        if not notes:
+            log.error("nessuna nota trovata: prova --sensibilita 0.6 o --separa")
+            return 1
+
+        log.info("4/5 tempo, quantizzazione e diteggiatura")
+        grid = beat_grid(source, notes, bpm=a.bpm, beats_per_bar=a.battiti)
+        slices, start = quantize(notes, grid, pickup_beats=a.levare)
+        slices = assign_frets(slices, tuning, capo=a.capo, max_fret=a.max_tasto)
+        steps_per_bar = grid.sub * grid.beats_per_bar
+        tonic, mode, fifths = estimate_key(slices)
+        chords = chordmod.chord_track(slices, grid.sub * 2, steps_per_bar, latin=a.latino)
+        names = chordmod.NAMES_IT if a.latino else chordmod.NAMES_EN
+        key_name = names[tonic] + ("m" if mode == "minor" else "")
+        log.info("    %.0f BPM, tonalità %s, %d attacchi", grid.bpm, key_name, len(slices))
+
+        log.info("5/5 scrittura file")
+        tuning_txt = " ".join(n.strip() for n in string_labels(tuning))
+        header = (f"{name}\nAccordatura: {tuning_txt}" + (f"  Capo: {a.capo}" if a.capo else "")
+                  + f"\nTempo: {grid.bpm:.0f} BPM  Tonalità: {key_name}  ({a.battiti}/4, un trattino = 1/16)\n")
+        tab = render_tab(slices, opens, steps_per_bar, chords, a.battute_per_riga, header, tuning)
+        (out / f"{name}.tab.txt").write_text(tab)
+        (out / f"{name}.musicxml").write_text(
+            to_musicxml(slices, opens, a.capo, steps_per_bar, grid.beats_per_bar, grid.bpm,
+                        fifths, mode, chords, title=name))
+        midi_path = out / f"{name}.mid"
+        to_midi(slices, grid, start, midi_path)
+
+        if not a.no_soundcraft:
+            try:
+                markers = [(grid.times[min(start + k, len(grid.times) - 1)], c) for k, c in chords.items()]
+                tracks = [wav] + ([source] if source != wav else [])
+                build_session(out / f"{name}.scraft", tracks, midi_path, markers)
+            except Exception as e:  # la sessione è un extra: non fermare tutto
+                log.warning("sessione SoundCraft non creata: %s", e)
+
+    for f in sorted(out.iterdir()):
+        if f.suffix in (".txt", ".musicxml", ".mid", ".scraft"):
+            log.info("  %s", f)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
