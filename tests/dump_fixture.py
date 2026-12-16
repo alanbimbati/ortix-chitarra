@@ -14,8 +14,10 @@ from basic_pitch.inference import Model, run_inference  # noqa: E402
 from basic_pitch.note_creation import model_output_to_notes  # noqa: E402
 from chitarratab import chords as C  # noqa: E402
 from chitarratab.fretboard import assign_frets  # noqa: E402
+from chitarratab.model import TUNINGS  # noqa: E402
+from chitarratab.shapes import Harmony, shapes  # noqa: E402
 from chitarratab.render_text import render_tab, string_labels  # noqa: E402
-from chitarratab.rhythm import beat_grid, estimate_key, quantize  # noqa: E402
+from chitarratab.rhythm import beat_grid, quantize  # noqa: E402
 
 wav, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
@@ -30,11 +32,17 @@ raw = sorted([T.Note(float(s), float(e), int(p), float(a)) for s, e, p, a, _ in 
 notes = T.clean_notes(raw)
 import soundfile as sf  # noqa: E402
 dur = sf.info(str(wav)).duration
+import chitarratab.rhythm as R  # noqa: E402
+R.beats_from_audio = lambda x: None  # qui il tempo dalle sole note; quello dall'audio e' in dump_beat.py
 grid = beat_grid(wav, notes)
 slices, start = quantize(notes, grid)
-slices = assign_frets(slices, [40, 45, 50, 55, 59, 64])
-ch = C.chord_track(slices, 8, 16)
-tonic, mode, fifths = estimate_key(slices)
+STD = [40, 45, 50, 55, 59, 64]
+h = Harmony(act["note"], notes, grid)
+slices = assign_frets(slices, STD, shapes_at=lambda on: h.shapes((on + start) // 4, STD))
+ch = {k: C.chord_name(v) for k, v in h.track(slices, start, 4).items()}
+tonic, mode, fifths = h.key
+json.dump([[[t + capo for t in tun], r, q, shapes(r, q, [t + capo for t in tun])] for tun in TUNINGS.values() for capo in (0, 2)
+           for r in range(12) for q in C.QUALITIES], open(out / "shapes.json", "w"))
 header = f"prova\nAccordatura: {' '.join(n.strip() for n in string_labels([40,45,50,55,59,64]))}\nTempo: {grid.bpm:.0f} BPM  Tonalità: {C.NAMES_EN[tonic] + ('m' if mode == 'minor' else '')}  (4/4, un trattino = 1/16)\n"
 tab = render_tab(slices, [40, 45, 50, 55, 59, 64], 16, ch, 4, header, [40, 45, 50, 55, 59, 64])
 json.dump({"frames": int(act["note"].shape[0]), "duration": dur,

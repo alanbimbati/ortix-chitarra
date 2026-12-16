@@ -57,6 +57,10 @@ class ResultActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.meta).text = "${Math.round(item.bpm)} BPM · tonalità ${item.key}"
         findViewById<TextView>(R.id.chords).text =
             if (item.chords.isEmpty()) "" else "Accordi: " + item.chords.joinToString("  ")
+        val openChords = { _: android.view.View -> startActivity(Intent(this, ChordsActivity::class.java).putExtra("id", item.id)) }
+        findViewById<TextView>(R.id.chords).setOnClickListener(openChords)
+        findViewById<Button>(R.id.openChords).setOnClickListener(openChords)
+        findViewById<Button>(R.id.openChords).isEnabled = item.chords.isNotEmpty()
         showTab()
         val prefs = getSharedPreferences("opzioni", MODE_PRIVATE)
         var size = prefs.getFloat("tabSize", 13f)

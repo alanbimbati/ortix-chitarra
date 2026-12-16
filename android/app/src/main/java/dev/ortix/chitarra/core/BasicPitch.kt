@@ -202,13 +202,40 @@ object NoteCreation {
 
     private val HARMONICS = setOf(12, 19, 24, 28)
 
-    /** Toglie le armoniche fantasma: parziali deboli di una nota più grave attaccata insieme. */
-    fun clean(notes: List<Note>, win: Double = 0.045, ratio: Double = 0.6): List<Note> = notes.filter { n ->
-        val together = notes.count { kotlin.math.abs(it.start - n.start) <= win }
-        if (together >= 3) true
-        else notes.none { m ->
-            m !== n && kotlin.math.abs(m.start - n.start) <= win &&
-                (n.pitch - m.pitch) in HARMONICS && n.vel < ratio * m.vel
+    // regressione logistica "nota vera / nota falsa", stimata su GuitarSet: stessi pesi di chitarratab/transcribe.py
+    private val GHOST_WEIGHTS = doubleArrayOf(4.0917, 8.2955, 0.4352, -17.0989, -4.4719, -10.7828, 0.4065, -0.4014, 1.1089, -4.5519, 1.3161, 0.469, 12.827)
+    private const val GHOST_BIAS = -5.2061
+
+    /** Con la sensibilità normale (soglia 0,6) vale 0,45; chi alza la sensibilità vuole più note. */
+    fun strictness(onsetThresh: Double) = 0.45 * minOf(1.5, onsetThresh / 0.6)
+
+    /** Toglie le note false: armoniche, tocchi, rumori delle dita. `strictness`: probabilità minima per tenerla. */
+    fun clean(raw: List<Note>, strictness: Double = 0.45): List<Note> {
+        if (raw.size < 2) return raw
+        val notes = raw.sortedWith(compareBy({ it.start }, { it.pitch }))
+        return notes.filterIndexed { i, n ->
+            val around = notes.filter { kotlin.math.abs(it.start - n.start) < 1.5 }.map { it.vel }.sorted()
+            val median = (around[(around.size - 1) / 2] + around[around.size / 2]) / 2
+            var together = 0; var ringing = 0.0; var partial = 0.0; var ringingPartial = 0.0
+            var before: Note? = null
+            for ((j, m) in notes.withIndex()) {
+                val harmonic = n.pitch - m.pitch in HARMONICS
+                if (j != i && kotlin.math.abs(m.start - n.start) <= 0.045) {
+                    together++
+                    if (harmonic) partial = maxOf(partial, m.vel - n.vel)
+                }
+                if (m.start < n.start - 0.045 && m.end > n.start + 0.02) {
+                    ringing = 1.0
+                    if (harmonic) ringingPartial = maxOf(ringingPartial, m.vel - n.vel)
+                }
+                if (m.pitch == n.pitch && m.start < n.start) before = m
+            }
+            val b = before
+            val repeated = if (b != null && n.start - b.end < 0.06) maxOf(0.0, b.vel - n.vel) else 0.0
+            val strum = if (together >= 2) 1.0 else 0.0 // in una pennata le note interne sono piano ma vere
+            val x = doubleArrayOf(n.vel, n.vel - median, kotlin.math.ln(n.end - n.start), partial, ringingPartial, repeated, if (together > 0) 1.0 else 0.0, ringing,
+                n.pitch / 12.0, maxOf(0, n.pitch - 72) / 12.0, maxOf(0, 48 - n.pitch) / 12.0, strum, partial * strum)
+            1 / (1 + kotlin.math.exp(-(x.indices.sumOf { x[it] * GHOST_WEIGHTS[it] } + GHOST_BIAS))) >= strictness
         }
     }
 }

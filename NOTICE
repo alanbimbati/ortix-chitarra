@@ -7,3 +7,6 @@ Chitarra Ortix / ChitarraTab include:
 - Il modello «vocals» di Spleeter 2 stems (android/app/src/main/assets/spleeter_vocals.onnx), esportato in ONNX
   dal progetto sherpa-onnx e con i pesi salvati in fp16 (tests/convert_spleeter.py).
   Spleeter, Copyright 2019-present Deezer SA, licenza MIT: https://github.com/deezer/spleeter
+
+GuitarSet (Q. Xi, R. Bittner, J. Pauwels, X. Ye, J. P. Bello, ISMIR 2018), CC BY 4.0: usato per tarare e misurare
+il filtro delle note, gli accordi e la diteggiatura. I dati non sono inclusi.

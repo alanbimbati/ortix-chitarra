@@ -1,11 +1,11 @@
-release_source: ./android/app/build/outputs/apk/release/dev.ortix.chitarra-1.1.0.apk
+release_source: ./android/app/build/outputs/apk/release/dev.ortix.chitarra-1.2.0.apk
 name: Chitarra Ortix
 summary: Dalla canzone alla tablatura per chitarra, direttamente sul telefono e senza internet.
 description: |
   **Chitarra Ortix** ascolta una canzone e la trascrive per chitarra: note, tablatura, accordi e spartito.
 
   - **Scegli un file audio** (mp3, m4a, ogg, flac, wav…) oppure **condividilo** da un'altra app: in pochi secondi ottieni la tablatura con corda e tasto, divisa in battute.
-  - **Accordi e tonalità** riconosciuti automaticamente, anche con i nomi in Do Re Mi.
+  - **Accordi e tonalità** riconosciuti automaticamente, anche con i nomi in Do Re Mi: vedi le **posizioni** di ogni accordo, **cambi tonalità** e trovi il **capotasto** più comodo.
   - **Diteggiatura comoda**: per ogni accordo l'app sceglie posizioni basse, corde a vuoto e pochi spostamenti della mano.
   - **Accordature** standard, drop D, mezzo tono sotto, open G, open D e DADGAD, più il **capotasto**.
   - **Toglie la voce** e, se vuoi, trascrive **solo la chitarra solista o solo la ritmica**, oppure solo quella a sinistra o a destra nello stereo.
@@ -29,3 +29,4 @@ images:
   - ./zapstore/shot2.png
   - ./zapstore/shot3.png
   - ./zapstore/shot4.png
+  - ./zapstore/shot5.png

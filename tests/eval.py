@@ -9,7 +9,7 @@ from chitarratab.transcribe import transcribe  # noqa: E402
 
 wav, truth = sys.argv[1], json.load(open(sys.argv[2]))
 kw = dict(arg.split("=") for arg in sys.argv[3:])
-notes = transcribe(wav, 40, 88, onset_threshold=float(kw.get("onset", 0.5)),
+notes, _ = transcribe(wav, 40, 88, onset_threshold=float(kw.get("onset", 0.5)),
                    frame_threshold=float(kw.get("frame", 0.3)), min_note_ms=float(kw.get("minms", 60)))
 used = set()
 tp = 0

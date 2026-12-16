@@ -7,6 +7,8 @@ import subprocess
 import sys
 import warnings
 
+import numpy as np
+
 from .model import Note
 
 log = logging.getLogger(__name__)
@@ -47,8 +49,11 @@ def separate_guitar(wav: pathlib.Path, workdir: pathlib.Path, model: str = "htde
 
 def transcribe(wav: pathlib.Path, lowest: int, highest: int,
                onset_threshold: float = 0.6, frame_threshold: float = 0.4,
-               min_note_ms: float = 60.0) -> list[Note]:
-    """Trascrizione polifonica con basic-pitch (modello ONNX, niente tensorflow)."""
+               min_note_ms: float = 60.0) -> tuple[list[Note], np.ndarray]:
+    """Trascrizione polifonica con basic-pitch (modello ONNX, niente tensorflow).
+
+    Ritorna le note e l'attivazione grezza [frame][88 tasti], che serve a riconoscere gli accordi.
+    """
     os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -63,7 +68,7 @@ def transcribe(wav: pathlib.Path, lowest: int, highest: int,
         onnx = pathlib.Path(ICASSP_2022_MODEL_PATH).with_suffix(".onnx")
         model = Model(onnx)
         hz = lambda m: 440.0 * 2 ** ((m - 69) / 12)  # noqa: E731
-        _, _, events = predict(
+        activation, _, events = predict(
             str(wav), model,
             onset_threshold=onset_threshold,
             frame_threshold=frame_threshold,
@@ -73,29 +78,48 @@ def transcribe(wav: pathlib.Path, lowest: int, highest: int,
             melodia_trick=True,
         )
     notes = [Note(float(s), float(e), int(p), float(a)) for s, e, p, a, _ in events]
-    notes.sort(key=lambda n: (n.start, n.pitch))
-    return clean_notes(notes)
+    return clean_notes(notes, strictness_for(onset_threshold)), activation["note"]
+
+
+def strictness_for(onset_threshold: float) -> float:
+    """Con la sensibilità normale (soglia 0,6) vale 0,45; chi alza la sensibilità vuole più note."""
+    return 0.45 * min(1.5, onset_threshold / 0.6)
 
 
 HARMONICS = (12, 19, 24, 28)  # parziali tipiche: ottava, dodicesima, due ottave, 17ª
 
+# Regressione logistica "nota vera / nota falsa", stimata su GuitarSet (tests/guitarset.py fit).
+GHOST_WEIGHTS = (4.0917, 8.2955, 0.4352, -17.0989, -4.4719, -10.7828, 0.4065, -0.4014, 1.1089, -4.5519, 1.3161, 0.469, 12.827)
+GHOST_BIAS = -5.2061
 
-def clean_notes(notes: list[Note], win: float = 0.045, ratio: float = 0.6) -> list[Note]:
-    """Toglie le armoniche fantasma: parziali deboli di una nota più grave attaccata insieme."""
-    keep = []
-    for n in notes:
-        ghost = False
-        together = sum(1 for m in notes if abs(m.start - n.start) <= win)
-        if together >= 3:  # accordo pennato: le ottave sono note vere
-            keep.append(n)
-            continue
-        for m in notes:
-            if m is n or abs(m.start - n.start) > win:
-                continue
-            d = n.pitch - m.pitch
-            if d in HARMONICS and n.vel < ratio * m.vel:
-                ghost = True  # parziale di una nota più grave e più forte
-                break
-        if not ghost:
-            keep.append(n)
-    return keep
+
+def note_features(notes: list[Note]) -> np.ndarray:
+    """Indizi per capire se una nota è vera: forza rispetto alle vicine, durata, armoniche, ripetizioni."""
+    S, E, P, V = (np.array([getattr(n, k) for n in notes], float) for k in ("start", "end", "pitch", "vel"))
+    out = []
+    for i, n in enumerate(notes):
+        around = np.median(V[np.abs(S - n.start) < 1.5])
+        together = np.abs(S - n.start) <= 0.045
+        together[i] = False
+        ringing = (S < n.start - 0.045) & (E > n.start + 0.02)
+        partial = np.isin(n.pitch - P, HARMONICS)
+        before = np.flatnonzero((P == n.pitch) & (S < n.start))
+        repeated = 0.0  # stessa nota riattaccata senza pausa, più piano: di solito è ancora quella di prima
+        if len(before) and n.start - E[before[-1]] < 0.06:
+            repeated = max(0.0, V[before[-1]] - n.vel)
+        above = (V[together & partial] - n.vel).max(initial=0.0)
+        strum = float(together.sum() >= 2)  # in una pennata le note interne sono piano ma vere
+        out.append([n.vel, n.vel - around, np.log(n.end - n.start),
+                    above, (V[ringing & partial] - n.vel).max(initial=0.0),
+                    repeated, float(together.any()), float(ringing.any()),
+                    n.pitch / 12, max(0, n.pitch - 72) / 12, max(0, 48 - n.pitch) / 12, strum, above * strum])
+    return np.array(out).reshape(len(notes), 13)
+
+
+def clean_notes(notes: list[Note], strictness: float = 0.45) -> list[Note]:
+    """Toglie le note false: armoniche, tocchi, rumori delle dita. `strictness`: probabilità minima per tenerla."""
+    if len(notes) < 2:
+        return list(notes)
+    notes = sorted(notes, key=lambda n: (n.start, n.pitch))
+    p = 1 / (1 + np.exp(-(note_features(notes) @ np.array(GHOST_WEIGHTS) + GHOST_BIAS)))
+    return [n for n, q in zip(notes, p) if q >= strictness]

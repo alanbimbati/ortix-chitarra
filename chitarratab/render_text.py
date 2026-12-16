@@ -1,4 +1,6 @@
-"""Tablatura ASCII."""
+"""Tablatura ASCII e foglio accordi."""
+from .shapes import shapes
+
 NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 
 
@@ -50,3 +52,24 @@ def render_tab(slices, opens, steps_per_bar, chords=None, bars_per_line=4, heade
         out.extend(rows)
         out.append("")
     return "\n".join(out)
+
+
+def render_chords(title, progression, key, tuning, capo, semitones, steps_per_bar, names):
+    """Foglio accordi: posizione più comoda di ognuno e giro battuta per battuta. Con il capotasto i nomi sono quelli delle forme."""
+    def played(ch):
+        return (ch[0] + semitones - capo) % 12, ch[1]
+
+    def name(ch):
+        return names[ch[0]] + ch[1]
+
+    lines = [title, f"Tonalità: {name(((key[0] + semitones) % 12, key[1]))}" + (f"  Capotasto: {capo}" if capo else ""), ""]
+    for ch in dict.fromkeys(played(c) for _, c in sorted(progression.items())):
+        sh = shapes(*ch, tuning)
+        lines.append(f"{name(ch):8}" + (" ".join("x" if f < 0 else str(f) for f in sh[0]) if sh else ""))
+    bars = [[] for _ in range(max(progression, default=-1) // steps_per_bar + 1)]
+    for k, ch in sorted(progression.items()):
+        bars[max(0, k) // steps_per_bar].append(name(played(ch)))
+    lines.append("")
+    for i in range(0, len(bars), 4):
+        lines.append(f"{i + 1:3} | " + " | ".join(" ".join(b) or "%" for b in bars[i:i + 4]) + " |")
+    return "\n".join(lines) + "\n"

@@ -90,8 +90,16 @@ object Rhythm {
         return beats.toDoubleArray()
     }
 
-    fun beatGrid(notes: List<Note>, duration: Double, bpm: Double?, sub: Int = 4, beatsPerBar: Int = 4): Grid {
+    /** Mediana degli intervalli tra battiti. */
+    fun median(beats: DoubleArray): Double {
+        val d = (0 until beats.size - 1).map { beats[it + 1] - beats[it] }.sorted()
+        return if (d.size % 2 == 1) d[d.size / 2] else (d[d.size / 2 - 1] + d[d.size / 2]) / 2
+    }
+
+    /** `heard`: battiti trovati nell'audio da Beat; senza, il tempo si ricava dalle sole note. */
+    fun beatGrid(notes: List<Note>, duration: Double, bpm: Double?, sub: Int = 4, beatsPerBar: Int = 4, heard: DoubleArray? = null): Grid {
         val on = onsetClusters(notes)
+        if (bpm == null && heard != null) return grid(Beat.snap(heard, on, duration), sub, beatsPerBar)
         var T = when {
             bpm != null -> 60.0 / bpm
             on.size >= 8 -> estimatePeriod(on)
@@ -113,12 +121,14 @@ object Rhythm {
         } else {
             beats = generateSequence(0.0) { it + T }.takeWhile { it < duration + T }.toList().toDoubleArray()
         }
+        return grid(beats, sub, beatsPerBar)
+    }
+
+    private fun grid(beats: DoubleArray, sub: Int, beatsPerBar: Int): Grid {
         val times = ArrayList<Double>()
         for (i in 0 until beats.size - 1) for (k in 0 until sub) times.add(beats[i] + (beats[i + 1] - beats[i]) * k / sub)
         times.add(beats.last())
-        val ibis = (0 until beats.size - 1).map { beats[it + 1] - beats[it] }.sorted()
-        val ibi = if (ibis.size % 2 == 1) ibis[ibis.size / 2] else (ibis[ibis.size / 2 - 1] + ibis[ibis.size / 2]) / 2
-        return Grid(times.toDoubleArray(), beats, sub, (600.0 / ibi).roundToInt() / 10.0, beatsPerBar)
+        return Grid(times.toDoubleArray(), beats, sub, (600.0 / median(beats)).roundToInt() / 10.0, beatsPerBar)
     }
 
     /** Porta le note sulla griglia e le raggruppa per attacco. Ritorna (slice, indice d'inizio della battuta 1). */
@@ -152,34 +162,5 @@ object Rhythm {
             Slice(on, items.maxOf { it.value.first }, items.map { it.key }, items.map { it.value.second })
         }
         return slices to start
-    }
-
-    private val MAJOR = doubleArrayOf(6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88)
-    private val MINOR = doubleArrayOf(6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17)
-
-    private fun corr(a: DoubleArray, b: DoubleArray): Double {
-        val ma = a.average(); val mb = b.average()
-        var num = 0.0; var da = 0.0; var db = 0.0
-        for (i in a.indices) { num += (a[i] - ma) * (b[i] - mb); da += (a[i] - ma) * (a[i] - ma); db += (b[i] - mb) * (b[i] - mb) }
-        return if (da == 0.0 || db == 0.0) 0.0 else num / Math.sqrt(da * db)
-    }
-
-    /** Krumhansl-Schmuckler: (tonica, minore?, alterazioni in chiave) */
-    fun estimateKey(slices: List<Slice>): Triple<Int, Boolean, Int> {
-        val h = DoubleArray(12)
-        for (s in slices) for ((p, v) in s.pitches.zip(s.vels)) h[p % 12] += s.dur * (0.5 + v)
-        if (h.all { it == 0.0 }) return Triple(0, false, 0)
-        var best = Triple(-2.0, 0, false)
-        for (tonic in 0 until 12) for (minor in listOf(false, true)) {
-            val prof = if (minor) MINOR else MAJOR
-            val rolled = DoubleArray(12) { prof[((it - tonic) % 12 + 12) % 12] }
-            val r = corr(h, rolled)
-            if (r > best.first) best = Triple(r, tonic, minor)
-        }
-        val tonic = best.second
-        val minor = best.third
-        val relMajor = if (minor) (tonic + 3) % 12 else tonic
-        val fifths = mapOf(0 to 0, 7 to 1, 2 to 2, 9 to 3, 4 to 4, 11 to 5, 6 to 6, 5 to -1, 10 to -2, 3 to -3, 8 to -4, 1 to -5)[relMajor]!!
-        return Triple(tonic, minor, fifths)
     }
 }

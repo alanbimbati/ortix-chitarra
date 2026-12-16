@@ -9,9 +9,10 @@ from . import chords as chordmod
 from .fretboard import assign_frets
 from .model import TUNINGS
 from .parts import PARTS, select_part
-from .render_text import render_tab, string_labels
+from .render_text import render_chords, render_tab, string_labels
 from .render_xml import to_midi, to_musicxml
-from .rhythm import beat_grid, estimate_key, quantize
+from .rhythm import beat_grid, quantize
+from .shapes import Harmony
 from .soundcraft import build_session
 from .transcribe import decode_with_soundcraft, separate_guitar, transcribe
 from .voice import POSITIONS, isolate_file
@@ -50,6 +51,8 @@ def main(argv=None):
     ap.add_argument("--sensibilita", type=float, default=0.4,
                     help="0.1-0.9: più alta = più note rilevate (ma anche più note false)")
     ap.add_argument("--latino", action="store_true", help="accordi in Do Re Mi")
+    ap.add_argument("--trasponi", type=int, default=0,
+                    help="semitoni di cui spostare il foglio accordi (tab, spartito e MIDI non cambiano)")
     ap.add_argument("--battute-per-riga", type=int, default=4)
     ap.add_argument("--no-soundcraft", action="store_true", help="non creare la sessione SoundCraft")
     ap.add_argument("-v", "--verbose", action="store_true")
@@ -88,23 +91,26 @@ def main(argv=None):
 
         log.info("3/5 trascrizione polifonica (basic-pitch)")
         onset = 1.0 - min(0.9, max(0.1, a.sensibilita))
-        notes = transcribe(source, min(opens), max(opens) + a.max_tasto, onset_threshold=onset)
+        notes, activation = transcribe(source, min(opens), max(opens) + a.max_tasto, onset_threshold=onset)
         log.info("    %d note rilevate", len(notes))
         if not notes:
             log.error("nessuna nota trovata: prova --sensibilita 0.6 o --separa")
             return 1
 
         log.info("4/5 tempo, quantizzazione e diteggiatura")
-        grid = beat_grid(source, notes, bpm=a.bpm, beats_per_bar=a.battiti)
-        notes = select_part(notes, a.parte)
+        grid = beat_grid(source, notes, bpm=a.bpm, beats_per_bar=a.battiti, mix=wav)
+        all_notes, notes = notes, select_part(notes, a.parte)
         if not notes:
             log.error("nessuna nota per la parte %s: prova --parte tutte", a.parte)
             return 1
+        h = Harmony(activation, all_notes, grid)
         slices, start = quantize(notes, grid, pickup_beats=a.levare)
-        slices = assign_frets(slices, tuning, capo=a.capo, max_fret=a.max_tasto)
+        slices = assign_frets(slices, tuning, capo=a.capo, max_fret=a.max_tasto,
+                              shapes_at=lambda on: h.shapes((on + start) // grid.sub, opens))
         steps_per_bar = grid.sub * grid.beats_per_bar
-        tonic, mode, fifths = estimate_key(slices)
-        chords = chordmod.chord_track(slices, grid.sub * 2, steps_per_bar, latin=a.latino)
+        tonic, mode, fifths = h.key
+        progression = h.track(slices, start, grid.sub)
+        chords = {k: chordmod.chord_name(c, a.latino) for k, c in progression.items()}
         names = chordmod.NAMES_IT if a.latino else chordmod.NAMES_EN
         key_name = names[tonic] + ("m" if mode == "minor" else "")
         log.info("    %.0f BPM, tonalità %s, %d attacchi", grid.bpm, key_name, len(slices))
@@ -115,6 +121,8 @@ def main(argv=None):
                   + f"\nTempo: {grid.bpm:.0f} BPM  Tonalità: {key_name}  ({a.battiti}/4, un trattino = 1/16)\n")
         tab = render_tab(slices, opens, steps_per_bar, chords, a.battute_per_riga, header, tuning)
         (out / f"{name}.tab.txt").write_text(tab)
+        (out / f"{name}.accordi.txt").write_text(
+            render_chords(name, progression, (tonic, "m" if mode == "minor" else ""), tuning, a.capo, a.trasponi, steps_per_bar, names))
         (out / f"{name}.musicxml").write_text(
             to_musicxml(slices, opens, a.capo, steps_per_bar, grid.beats_per_bar, grid.bpm,
                         fifths, mode, chords, title=name))

@@ -4,12 +4,15 @@ import sys
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from chitarratab.chords import name_chord  # noqa: E402
+import numpy as np
+
+from chitarratab.chords import chord_name, chord_track, decode, estimate_key, quality  # noqa: E402
 from chitarratab.fretboard import assign_frets  # noqa: E402
 from chitarratab.parts import select_part  # noqa: E402
 from chitarratab.model import TUNINGS, Grid, Note, Slice  # noqa: E402
 from chitarratab.render_xml import split_duration, to_musicxml  # noqa: E402
 from chitarratab.rhythm import quantize  # noqa: E402
+from chitarratab.shapes import shapes  # noqa: E402
 from chitarratab.transcribe import clean_notes  # noqa: E402
 
 STD = TUNINGS["standard"]
@@ -37,6 +40,22 @@ def test_out_of_range_folds_by_octave():
     assert s.pitches == [40]
 
 
+def test_beats_follow_audio():
+    import numpy as np
+    from chitarratab.beat import SR, beats_from_audio
+    rng = np.random.default_rng(0)
+    for bpm in (80, 92, 120, 160):  # crome, più forti sul battito
+        x = np.zeros(SR * 20)
+        for k in range(int(19 * bpm / 30)):
+            i = int((0.4 + k * 30 / bpm) * SR)
+            x[i:i + 2000] += rng.normal(0, 0.3 if k % 2 else 0.8, 2000) * np.exp(-np.arange(2000) / 300)
+        b = beats_from_audio(x)
+        assert abs(60 / np.median(np.diff(b)) / bpm - 1) < 0.02, (bpm, b[:5])
+        off = ((b - 0.4) * bpm / 60 + 0.5) % 1 - 0.5
+        assert np.abs(off[2:-2]).max() < 0.08
+    assert beats_from_audio(np.zeros(SR * 10)) is None
+
+
 def test_quantize_groups_strum():
     grid = Grid(times=[i * 0.125 for i in range(64)], beats=[i * 0.5 for i in range(17)], sub=4, bpm=120)
     notes = [Note(0.51 + k * 0.01, 0.9, p, 0.8) for k, p in enumerate([40, 47, 52])]
@@ -47,16 +66,62 @@ def test_quantize_groups_strum():
 def test_harmonic_ghost_removed_but_chord_octaves_kept():
     single = [Note(0, 1, 45, 0.9), Note(0.01, 1, 57, 0.3)]
     assert [n.pitch for n in clean_notes(single)] == [45]
-    strum = [Note(0, 1, 45, 0.9), Note(0.01, 1, 52, 0.8), Note(0.02, 1, 57, 0.3)]
+    strum = [Note(0, 1, 45, 0.9), Note(0.01, 1, 52, 0.8), Note(0.02, 1, 57, 0.7)]
     assert len(clean_notes(strum)) == 3
 
 
-def test_chord_names():
-    w = [0.0] * 12
-    for pc in (9, 0, 4):
-        w[pc] = 1.0
-    assert name_chord(w, 9) == "Am"
-    assert name_chord(w, 9, latin=True) == "Lam"
+def test_chords_and_key():
+    import numpy as np
+    def beat(*pcs):
+        return np.array([float(p in pcs) for p in range(12)])
+    am, f, c, g = beat(9, 0, 4), beat(5, 9, 0), beat(0, 4, 7), beat(7, 11, 2)
+    C = np.array([am] * 4 + [f] * 4 + [c] * 4 + [g] * 4 + [am] * 4)
+    C[2, 1] += 0.6  # tocco fuori posto: non deve inventare un accordo
+    seq = decode(C, C)
+    assert seq == [21] * 4 + [5] * 4 + [0] * 4 + [7] * 4 + [21] * 4
+    sl = [Slice(i * 4, 4, [45, 60, 64], [0.8] * 3) for i in range(20)]
+    tr = chord_track(seq, C, sl, 0, 4)
+    assert [(k, chord_name(v)) for k, v in tr.items()] == [(0, "Am"), (16, "F"), (32, "C"), (48, "G"), (64, "Am")]
+    assert chord_name((9, "m"), latin=True) == "Lam"
+    assert estimate_key(C, seq) == (9, "minor", 0)
+    assert chord_track(seq, C, [Slice(i * 4, 4, [72], [0.8]) for i in range(20)], 0, 4) == {}  # melodia sola
+    assert quality(beat(0, 4, 7, 10), False) == "7" and quality(beat(0, 5, 7), False) == "sus4"
+
+
+def test_single_note_is_its_own_chord():
+    from chitarratab.chords import decode
+    C = np.zeros((4, 12))
+    C[:, 9] = 1
+    assert all(c % 12 == 9 for c in decode(C, np.zeros((4, 12))))
+
+
+def test_shapes_have_the_right_notes():
+    from chitarratab.chords import QUALITIES
+    for name, tun in TUNINGS.items():
+        for capo in (0, 2):
+            opens = [t + capo for t in tun]
+            for root in range(12):
+                for q, iv in QUALITIES.items():
+                    for sh in shapes(root, q, opens):
+                        pcs = {(o + f) % 12 for o, f in zip(opens, sh) if f >= 0}
+                        full = {(root + i) % 12 for i in iv}  # la quinta si può omettere (Do7 = x32310)
+                        assert pcs in (full, full - {(root + 7) % 12}), (name, capo, root, q, sh)
+                        bass = next(o + f for o, f in zip(opens, sh) if f >= 0)
+                        assert bass % 12 == root and max(f for f in sh) - min([f for f in sh if f > 0] or [0]) <= 3
+            if name != "dadgad":
+                assert all(shapes(r, q, opens) for r in range(12) for q in ("", "m")), name
+    assert shapes(0, "")[0] == (-1, 3, 2, 0, 1, 0) and shapes(5, "")[0] == (1, 3, 3, 2, 1, 1)
+    assert shapes(9, "", [t + 2 for t in STD])[0] == shapes(7, "")[0]  # La col capotasto al 2° = forma di Sol
+
+
+def test_chord_sheet_transposes_and_uses_capo():
+    from chitarratab.chords import NAMES_EN
+    from chitarratab.render_text import render_chords
+    prog = {0: (9, "m"), 16: (5, ""), 48: (0, "")}
+    out = render_chords("x", prog, (9, "m"), STD, 0, 0, 16, NAMES_EN)
+    assert "Am      x 0 2 2 1 0" in out and "  1 | Am | F | % | C |" in out
+    up = render_chords("x", prog, (9, "m"), STD, 2, 2, 16, NAMES_EN)  # su di un tono col capotasto al 2°: stesse forme
+    assert "Tonalità: Bm  Capotasto: 2" in up and "Am      x 0 2 2 1 0" in up
 
 
 def test_durations_and_measures_add_up():

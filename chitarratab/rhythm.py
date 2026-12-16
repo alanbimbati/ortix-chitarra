@@ -1,6 +1,7 @@
 """Tempo, griglia ritmica e quantizzazione delle note in 'slice' (accordi/note simultanee)."""
 import numpy as np
 
+from .beat import SR, beats_from_audio
 from .model import Grid, Note, Slice
 
 
@@ -67,12 +68,36 @@ def estimate_period(on, lo_bpm=50.0, hi_bpm=200.0):
     return best_lag / fs
 
 
+def _snap(beats, on, dur):
+    """Accosta i battiti dell'audio agli attacchi delle note e li estende da 0 alla fine del brano."""
+    T = float(np.median(np.diff(beats)))
+    out = []
+    for b in beats:
+        m = np.abs(on[:, 0] - b) < 0.1 * T if len(on) else np.zeros(0, bool)
+        if m.any():
+            b = b + 0.6 * (float(np.sum(on[m, 0] * on[m, 1]) / np.sum(on[m, 1])) - b)
+        out.append(float(b))
+    while out[0] - T > -0.3 * T:
+        out.insert(0, out[0] - T)
+    out[0] = max(0.0, out[0])  # la griglia parte da 0: le note iniziali non vanno perse
+    while out[-1] < dur + T:
+        out.append(out[-1] + T)
+    return np.array(out)
+
+
 def beat_grid(wav, notes=None, bpm: float | None = None,
-              sub: int = 4, beats_per_bar: int = 4) -> Grid:
+              sub: int = 4, beats_per_bar: int = 4, mix=None) -> Grid:
+    """`mix`: il brano originale, se `wav` è la chitarra isolata. I battiti si cercano lì."""
     import soundfile as sf
 
     dur = sf.info(str(wav)).duration
     on = _onset_clusters(notes or [])
+    heard = None
+    if not bpm:
+        import librosa
+        heard = beats_from_audio(librosa.load(str(mix or wav), sr=SR, mono=True)[0])
+    if heard is not None:
+        return _grid(_snap(heard, on, dur), sub, beats_per_bar)
     if bpm:
         T = 60.0 / bpm
     elif len(on) >= 8:
@@ -91,6 +116,10 @@ def beat_grid(wav, notes=None, bpm: float | None = None,
         beats = _track(on, T, phi, dur, follow=not bpm)
     else:
         beats = np.arange(0.0, dur + T, T)
+    return _grid(beats, sub, beats_per_bar)
+
+
+def _grid(beats, sub, beats_per_bar) -> Grid:
     times = []
     for a, b in zip(beats[:-1], beats[1:]):
         times.extend(a + (b - a) * k / sub for k in range(sub))
@@ -139,25 +168,3 @@ def quantize(notes: list[Note], grid: Grid, pickup_beats: int = 0) -> tuple[list
         slices.append(Slice(on=on, dur=max(d for _, (d, _) in items),
                             pitches=[p for p, _ in items], vels=[v for _, (_, v) in items]))
     return slices, start
-
-
-def estimate_key(slices: list[Slice]) -> tuple[int, str, int]:
-    """Krumhansl-Schmuckler. Ritorna (tonica pc, 'major'|'minor', alterazioni in chiave)."""
-    major = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88])
-    minor = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17])
-    h = np.zeros(12)
-    for s in slices:
-        for p, v in zip(s.pitches, s.vels):
-            h[p % 12] += s.dur * (0.5 + v)
-    if not h.any():
-        return 0, "major", 0
-    best = (-2.0, 0, "major")
-    for tonic in range(12):
-        for mode, prof in (("major", major), ("minor", minor)):
-            r = float(np.corrcoef(h, np.roll(prof, tonic))[0, 1])
-            if r > best[0]:
-                best = (r, tonic, mode)
-    _, tonic, mode = best
-    rel_major = tonic if mode == "major" else (tonic + 3) % 12
-    fifths = {0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 5: -1, 10: -2, 3: -3, 8: -4, 1: -5}[rel_major]
-    return tonic, mode, fifths

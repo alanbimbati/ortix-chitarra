@@ -1,9 +1,13 @@
 package dev.ortix.chitarra
 
 import dev.ortix.chitarra.core.BasicPitch
+import dev.ortix.chitarra.core.Beat
+import dev.ortix.chitarra.core.Chord
+import dev.ortix.chitarra.core.ChordSheet
 import dev.ortix.chitarra.core.Chords
 import dev.ortix.chitarra.core.Fretboard
 import dev.ortix.chitarra.core.Grid
+import dev.ortix.chitarra.core.Harmony
 import dev.ortix.chitarra.core.Isolator
 import dev.ortix.chitarra.core.MidiClock
 import dev.ortix.chitarra.core.Note
@@ -12,8 +16,10 @@ import dev.ortix.chitarra.core.Parts
 import dev.ortix.chitarra.core.Position
 import dev.ortix.chitarra.core.Render
 import dev.ortix.chitarra.core.Rhythm
+import dev.ortix.chitarra.core.Shapes
 import dev.ortix.chitarra.core.Slice
 import dev.ortix.chitarra.core.TabLayout
+import dev.ortix.chitarra.core.Tunings
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -66,13 +72,58 @@ class ParityTest {
         assertEquals(exp.getDouble("bpm"), grid.bpm, 1e-9)
         val (q, start) = Rhythm.quantize(clean, grid)
         assertEquals(exp.getInt("start"), start)
-        val slices = Fretboard.assign(q, std)
-        val ch = Chords.track(slices, 8, 16, false)
+        val h = Harmony(matrix("note.f32", exp.getInt("frames")), clean, grid.beats)
+        val slices = Fretboard.assign(q, std, shapesAt = { on -> h.seq[(on + start) / 4].let { c -> Shapes.of(Chord(c % 12, if (c >= 12) "m" else ""), std) } })
+        val ch = h.track(slices, start, 4).mapValues { it.value.name(false) }
         val expCh = exp.getJSONObject("chords")
         assertEquals(expCh.keys().asSequence().associate { it.toInt() to expCh.getString(it) }, ch)
-        val (tonic, minor, _) = Rhythm.estimateKey(slices)
+        val (tonic, minor, _) = h.key()
         val header = "prova\nAccordatura: E A D G B e\nTempo: ${Math.round(grid.bpm)} BPM  Tonalità: ${Chords.NAMES_EN[tonic]}${if (minor) "m" else ""}  (4/4, un trattino = 1/16)\n"
         assertEquals(exp.getString("tab"), Render.tab(slices, std, 16, ch, 4, header, std))
+    }
+
+    @Test fun beatsFromAudioMatchPython() {
+        val j = JSONObject(String(res("beat.json")))
+        val pcm = ByteBuffer.wrap(res("beat.s16")).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+        val x = FloatArray(pcm.remaining()) { pcm.get(it) / 32768f }
+        fun list(k: String) = j.getJSONArray(k).let { a -> DoubleArray(a.length()) { a.getDouble(it) } }
+        assertEquals(j.getDouble("period"), Beat.period(Beat.envelope(x)), 1e-6)
+        val heard = Beat.fromAudio(x)!!
+        assertEquals(list("heard").toList(), heard.toList())
+        val grid = Rhythm.beatGrid(notes(j.getJSONArray("notes")), x.size / 22050.0, null, heard = heard)
+        val beats = list("beats")
+        assertEquals(beats.size, grid.beats.size)
+        for (i in beats.indices) assertEquals(beats[i], grid.beats[i], 1e-9)
+        assertEquals(96.0, grid.bpm, 1.5)
+        assertEquals(null, Beat.fromAudio(FloatArray(22050 * 10)))
+    }
+
+    @Test fun shapesMatchPython() {
+        val a = JSONArray(String(res("shapes.json")))
+        assertTrue(a.length() > 500)
+        for (i in 0 until a.length()) {
+            val r = a.getJSONArray(i)
+            val t = r.getJSONArray(0).let { x -> IntArray(x.length()) { x.getInt(it) } }
+            val e = r.getJSONArray(3).let { x -> (0 until x.length()).map { k -> x.getJSONArray(k).let { y -> (0 until y.length()).map { y.getInt(it) } } } }
+            assertEquals("$r", e, Shapes.of(Chord(r.getInt(1), r.getString(2)), t))
+        }
+    }
+
+    @Test fun chordSheetComesBackFromTab() {
+        val drop = Tunings.ALL.getValue("Drop D (D A D G B E)")
+        val slices = (0 until 80 step 4).map { Slice(it, 4, listOf(50), listOf(0.8), listOf(2 to 0)) }
+        for ((latin, sep) in listOf(false to "Am", true to "Lam")) {
+            val chords = mapOf(0 to Chord(9, "m"), 8 to Chord(5, "maj7"), 32 to Chord(0, ""), 64 to Chord(7, "7")).mapValues { it.value.name(latin) }
+            assertEquals(sep, chords[0])
+            val s = ChordSheet(Render.tab(slices, drop, 16, chords, 2, "x\nAccordatura: D A D G B e  Capo: 3\nTempo: 90 BPM\n", drop))
+            assertEquals(listOf(listOf(Chord(9, "m"), Chord(5, "maj7")), emptyList(), listOf(Chord(0, "")), emptyList(), listOf(Chord(7, "7"))), s.bars)
+            assertEquals(3, s.capo)
+            assertEquals(drop.toList(), s.tuning.toList())
+        }
+        assertEquals(Chord(0, ""), Chords.parse("C/G"))
+        // Sib Mib Fa: con il capotasto al 1° si suonano come La Re Mi
+        assertEquals(1, Shapes.easiestCapo(listOf(Chord(10, ""), Chord(3, ""), Chord(5, "")), std))
+        assertEquals(0, Shapes.easiestCapo(listOf(Chord(7, ""), Chord(0, ""), Chord(2, "")), std))
     }
 
     @Test fun openEChordStaysInFirstPosition() {

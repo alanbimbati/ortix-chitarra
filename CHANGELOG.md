@@ -1,5 +1,12 @@
 # Novità
 
+## 1.2.0
+
+- Nuova schermata «Accordi e tonalità»: le posizioni di ogni accordo, il giro battuta per battuta, il cambio di tonalità e il capotasto. «Più facile» trova il capotasto con gli accordi più comodi. Funziona anche con le trascrizioni già salvate.
+- Meno note senza senso: armoniche, tocchi e rumori delle dita vengono tolti meglio.
+- Accordi più giusti e scritti in posizioni da chitarra, aperte quando si può.
+- Il tempo si ricava dall'audio, batteria compresa: i BPM sono molto più precisi.
+
 ## 1.1.0
 
 - Toglie la voce prima di trascrivere.
