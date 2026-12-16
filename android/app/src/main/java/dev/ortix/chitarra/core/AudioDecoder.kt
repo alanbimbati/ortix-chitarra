@@ -8,9 +8,12 @@ import android.media.MediaFormat
 import android.net.Uri
 import java.nio.ByteOrder
 
-/** Decodifica qualsiasi audio supportato da Android (mp3, m4a, ogg, flac, wav, opus, mp4…) in mono float. */
+/** Decodifica qualsiasi audio supportato da Android (mp3, m4a, ogg, flac, wav, opus, mp4…) in stereo a 16 bit. */
 object AudioDecoder {
-    class Pcm(val samples: FloatArray, val rate: Int)
+    /** Con un file mono left e right sono lo stesso array. */
+    class Pcm(val left: ShortArray, val right: ShortArray, val rate: Int) {
+        fun mono() = FloatArray(left.size) { (left[it] + right[it]) / 65536f }
+    }
 
     fun decode(ctx: Context, uri: Uri, maxSeconds: Int = 15 * 60, progress: (Double) -> Unit = {}): Pcm {
         val ex = MediaExtractor()
@@ -38,7 +41,10 @@ object AudioDecoder {
         codec.configure(fmt, null, null, 0)
         codec.start()
         val maxSamples = maxSeconds.toLong() * rate
-        var out = FloatArray(1 shl 20)
+        // dalla durata dichiarata, per non raddoppiare la memoria strada facendo
+        val expected = if (durUs > 0) minOf(maxSamples, durUs * rate / 1_000_000 + rate) else 1L shl 20
+        var left = ShortArray(expected.toInt())
+        var right = if (channels > 1) ShortArray(left.size) else left
         var n = 0
         val info = MediaCodec.BufferInfo()
         var inputDone = false
@@ -72,20 +78,30 @@ object AudioDecoder {
                     buf.position(info.offset)
                     buf.limit(info.offset + info.size)
                     val frames = if (floatOut) info.size / 4 / channels else info.size / 2 / channels
-                    if (n + frames > out.size) out = out.copyOf(maxOf(out.size * 2, n + frames))
+                    if (channels > 1 && right === left) right = left.copyOf()
+                    if (n + frames > left.size) {
+                        val size = maxOf(left.size * 3 / 2, n + frames)
+                        val mono = right === left
+                        left = left.copyOf(size)
+                        right = if (mono) left else right.copyOf(size)
+                    }
                     if (floatOut) {
                         val fb = buf.asFloatBuffer()
                         for (f in 0 until frames) {
-                            var s = 0f
-                            for (c in 0 until channels) s += fb.get()
-                            out[n++] = s / channels
+                            for (c in 0 until channels) {
+                                val v = (fb.get() * 32767f).coerceIn(-32768f, 32767f).toInt().toShort()
+                                if (c == 0) left[n] = v else if (c == 1) right[n] = v
+                            }
+                            n++
                         }
                     } else {
                         val sb = buf.asShortBuffer()
                         for (f in 0 until frames) {
-                            var s = 0f
-                            for (c in 0 until channels) s += sb.get() / 32768f
-                            out[n++] = s / channels
+                            for (c in 0 until channels) {
+                                val v = sb.get()
+                                if (c == 0) left[n] = v else if (c == 1) right[n] = v
+                            }
+                            n++
                         }
                     }
                     codec.releaseOutputBuffer(oi, false)
@@ -96,6 +112,7 @@ object AudioDecoder {
         } finally {
             codec.stop(); codec.release(); ex.release()
         }
-        return Pcm(out.copyOf(n), rate)
+        val l = left.copyOf(n)
+        return Pcm(l, if (right === left) l else right.copyOf(n), rate)
     }
 }

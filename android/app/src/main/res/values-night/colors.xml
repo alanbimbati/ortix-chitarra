@@ -8,4 +8,6 @@
     <color name="color_text_muted">#a1a1aa</color>
     <color name="color_border">#3f3f46</color>
     <color name="color_tab_bg">#111113</color>
+    <color name="color_quarter">#ff6b6b</color>
+    <color name="color_cursor">#665bbf45</color>
 </resources>

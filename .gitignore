@@ -3,3 +3,4 @@ __pycache__/
 *_tab/
 android/keystore.properties
 android/local.properties
+*.hprof

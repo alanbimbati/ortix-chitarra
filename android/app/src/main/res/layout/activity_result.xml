@@ -15,25 +15,30 @@
         <TextView android:id="@+id/chords" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:paddingTop="6dp" android:textColor="@color/color_accent" android:textSize="15sp" android:textStyle="bold" />
 
-        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none" android:paddingTop="10dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="10dp">
+            <Button android:id="@+id/play" style="@style/Button.Outline" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:paddingStart="4dp" android:paddingEnd="4dp" android:text="▶ Ascolta" />
+            <Button android:id="@+id/replay" style="@style/Button.Outline" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:paddingStart="4dp" android:paddingEnd="4dp" android:text="↺ Da capo" />
+            <Button android:id="@+id/loop" style="@style/Button.Outline" android:layout_width="0dp" android:layout_weight="1.2" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:paddingStart="4dp" android:paddingEnd="4dp" android:text="Ripeti: no" />
+        </LinearLayout>
+
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none" android:paddingTop="8dp">
             <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
-                <Button android:id="@+id/play" style="@style/Button.Outline" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="▶ Ascolta" />
-                <Button android:id="@+id/shareTab" style="@style/Button.Outline" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Condividi tab" />
+                <Button android:id="@+id/shareTab" style="@style/Button.Outline" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Condividi tab" />
                 <Button android:id="@+id/shareXml" style="@style/Button.Outline" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Spartito (MusicXML)" />
                 <Button android:id="@+id/shareMidi" style="@style/Button.Outline" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="MIDI" />
             </LinearLayout>
         </HorizontalScrollView>
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="6dp">
-            <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Scorri in orizzontale per le battute" />
+            <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="In rosso i quarti. Tocca la tab per ascoltare da lì" />
             <TextView android:id="@+id/smaller" android:layout_width="44dp" android:layout_height="40dp" android:gravity="center" android:text="A−" android:textColor="@color/color_text" android:background="?attr/selectableItemBackgroundBorderless" />
             <TextView android:id="@+id/bigger" android:layout_width="44dp" android:layout_height="40dp" android:gravity="center" android:text="A+" android:textColor="@color/color_text" android:textSize="17sp" android:background="?attr/selectableItemBackgroundBorderless" />
         </LinearLayout>
     </LinearLayout>
 
-    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+    <ScrollView android:id="@+id/tabScroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:layout_margin="8dp" android:background="@drawable/bg_card">
-        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content">
+        <HorizontalScrollView android:id="@+id/tabScrollX" android:layout_width="match_parent" android:layout_height="wrap_content">
             <TextView android:id="@+id/tab" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:padding="12dp" android:fontFamily="monospace" android:textSize="13sp" android:textColor="@color/color_text"
                 android:textIsSelectable="true" />

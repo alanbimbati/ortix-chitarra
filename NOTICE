@@ -4,3 +4,6 @@ Chitarra Ortix / ChitarraTab include:
   e un port in Kotlin del suo algoritmo di decodifica delle note.
   basic-pitch, Copyright 2022 Spotify AB, licenza Apache 2.0: https://github.com/spotify/basic-pitch
 - ONNX Runtime, Copyright Microsoft Corporation, licenza MIT: https://github.com/microsoft/onnxruntime
+- Il modello «vocals» di Spleeter 2 stems (android/app/src/main/assets/spleeter_vocals.onnx), esportato in ONNX
+  dal progetto sherpa-onnx e con i pesi salvati in fp16 (tests/convert_spleeter.py).
+  Spleeter, Copyright 2019-present Deezer SA, licenza MIT: https://github.com/deezer/spleeter

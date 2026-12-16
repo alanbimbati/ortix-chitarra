@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from chitarratab.chords import name_chord  # noqa: E402
 from chitarratab.fretboard import assign_frets  # noqa: E402
+from chitarratab.parts import select_part  # noqa: E402
 from chitarratab.model import TUNINGS, Grid, Note, Slice  # noqa: E402
 from chitarratab.render_xml import split_duration, to_musicxml  # noqa: E402
 from chitarratab.rhythm import quantize  # noqa: E402
@@ -66,6 +67,17 @@ def test_durations_and_measures_add_up():
     for part in root.findall("part"):
         for m in part.findall("measure"):
             assert sum(int(n.find("duration").text) for n in m.findall("note") if n.find("chord") is None) == 16
+
+
+def test_lead_split():
+    chord = [45, 52, 57, 60]
+    notes = []
+    for k in range(8):
+        notes += [Note(k * 0.5, k * 0.5 + 0.4, p, 0.6) for p in chord] + [Note(k * 0.5, k * 0.5 + 0.4, 74 + k % 3, 0.6)]
+    assert {n.pitch for n in select_part(notes, "solista")} == {74, 75, 76}
+    assert {n.pitch for n in select_part(notes, "ritmica")} == set(chord)
+    only_chords = [n for n in notes if n.pitch < 70]
+    assert select_part(only_chords, "solista") == []
 
 
 if __name__ == "__main__":

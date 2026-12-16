@@ -20,6 +20,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import dev.ortix.chitarra.core.Options
+import dev.ortix.chitarra.core.Part
+import dev.ortix.chitarra.core.Position
 import dev.ortix.chitarra.core.Tunings
 import java.text.DateFormat
 import java.util.Date
@@ -31,6 +33,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var bpm: EditText
     private lateinit var sens: SeekBar
     private lateinit var latin: SwitchCompat
+    private lateinit var removeVoice: SwitchCompat
+    private lateinit var part: Spinner
+    private lateinit var position: Spinner
 
     private val pick = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) begin(uri) }
 
@@ -43,6 +48,14 @@ class MainActivity : AppCompatActivity() {
         bpm = findViewById(R.id.bpm)
         sens = findViewById(R.id.sensitivity)
         latin = findViewById(R.id.latin)
+        removeVoice = findViewById(R.id.removeVoice)
+        part = findViewById(R.id.part)
+        position = findViewById(R.id.position)
+        part.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, Part.entries.map { it.label })
+        position.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, Position.entries.map { it.label })
+        part.setSelection(prefs.getInt("part", 0).coerceIn(0, Part.entries.size - 1))
+        position.setSelection(prefs.getInt("position", 0).coerceIn(0, Position.entries.size - 1))
+        removeVoice.isChecked = prefs.getBoolean("removeVoice", true)
 
         tuning.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, Tunings.ALL.keys.toList())
         capo.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
@@ -83,7 +96,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun options(): Options {
         prefs.edit().putInt("tuning", tuning.selectedItemPosition).putInt("capo", capo.selectedItemPosition)
-            .putInt("sens", sens.progress).putBoolean("latin", latin.isChecked).apply()
+            .putInt("sens", sens.progress).putBoolean("latin", latin.isChecked)
+            .putBoolean("removeVoice", removeVoice.isChecked).putInt("part", part.selectedItemPosition)
+            .putInt("position", position.selectedItemPosition).apply()
         val b = bpm.text.toString().toDoubleOrNull()?.takeIf { it in 30.0..300.0 }
         return Options(
             tuning = Tunings.ALL.values.elementAt(tuning.selectedItemPosition),
@@ -91,6 +106,9 @@ class MainActivity : AppCompatActivity() {
             sensitivity = 0.1 + sens.progress * 0.1,
             bpm = b,
             latin = latin.isChecked,
+            removeVoice = removeVoice.isChecked,
+            part = Part.entries[part.selectedItemPosition],
+            position = Position.entries[position.selectedItemPosition],
         )
     }
 

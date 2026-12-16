@@ -1,12 +1,20 @@
 package dev.ortix.chitarra.core
 
-/** Audio (mono, qualsiasi frequenza) -> trascrizione completa. */
+/** Audio (stereo, qualsiasi frequenza) -> trascrizione completa. */
 object Pipeline {
     fun interface Progress { fun update(stage: String, fraction: Double) }
 
-    fun transcribe(model: BasicPitch, pcm: FloatArray, rate: Int, title: String, o: Options, progress: Progress): Transcription {
+    fun transcribe(model: BasicPitch, voice: () -> VoiceModel, pcm: AudioDecoder.Pcm, song: String, o: Options, progress: Progress): Transcription {
+        val title = song + o.part.suffix
         progress.update("Preparo l'audio", 0.0)
-        val audio = Resampler.resample(pcm, rate, BasicPitch.SR)
+        val audio = if (o.removeVoice || o.position != Position.ALL) {
+            val l = to44k(pcm.left, pcm.rate)
+            val r = if (pcm.right === pcm.left) l else to44k(pcm.right, pcm.rate)
+            val stage = if (o.removeVoice) "Tolgo la voce" else "Isolo la chitarra"
+            val mono = if (o.removeVoice) voice().use { m -> Isolator.isolate(l, r, o.position, m::voice) { progress.update(stage, it) } }
+                else Isolator.isolate(l, r, o.position, null) { progress.update(stage, it) }
+            Resampler.resample(mono, Isolator.RATE, BasicPitch.SR)
+        } else Resampler.resample(pcm.mono(), pcm.rate, BasicPitch.SR)
         val duration = audio.size.toDouble() / BasicPitch.SR
 
         val act = model.infer(audio) { progress.update("Riconosco le note", it) }
@@ -24,7 +32,10 @@ object Pipeline {
 
         progress.update("Tempo e diteggiatura", 1.0)
         val grid = Rhythm.beatGrid(notes, duration, o.bpm, beatsPerBar = o.beatsPerBar)
-        val (q, start) = Rhythm.quantize(notes, grid, o.pickup)
+        // il tempo si stima su tutte le note, poi resta solo la chitarra scelta
+        val mine = Parts.select(notes, o.part)
+        require(mine.isNotEmpty()) { "Non trovo una chitarra ${if (o.part == Part.LEAD) "solista" else "ritmica"}: prova con «${Part.ALL.label}»" }
+        val (q, start) = Rhythm.quantize(mine, grid, o.pickup)
         val slices = Fretboard.assign(q, o.tuning, o.capo, o.maxFret)
         val spb = grid.sub * grid.beatsPerBar
         val (tonic, minor, fifths) = Rhythm.estimateKey(slices)
@@ -37,6 +48,12 @@ object Pipeline {
         val tab = Render.tab(slices, opens, spb, chords, o.barsPerLine, header, o.tuning)
         val xml = Render.musicXml(slices, opens, o.capo, spb, grid.beatsPerBar, grid.bpm, fifths, minor, chords, title)
         val midi = Render.midi(slices, grid, start)
-        return Transcription(title, tab, xml, midi, grid.bpm, keyName, chords.values.distinct(), notes.size)
+        return Transcription(title, tab, xml, midi, grid.bpm, keyName, chords.values.distinct(), mine.size)
+    }
+
+    private fun to44k(x: ShortArray, rate: Int): ShortArray {
+        if (rate == Isolator.RATE) return x
+        val y = Resampler.resample(FloatArray(x.size) { x[it].toFloat() }, rate, Isolator.RATE)
+        return ShortArray(y.size) { y[it].coerceIn(-32768f, 32767f).toInt().toShort() }
     }
 }

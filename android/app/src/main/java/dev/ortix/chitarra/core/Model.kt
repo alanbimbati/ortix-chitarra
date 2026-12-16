@@ -36,6 +36,9 @@ data class Options(
     val maxFret: Int = 20,
     val latin: Boolean = false,
     val barsPerLine: Int = 2,
+    val removeVoice: Boolean = true,
+    val part: Part = Part.ALL,
+    val position: Position = Position.ALL,
 )
 
 class Transcription(

@@ -5,6 +5,7 @@ Da una canzone (mp3, wav, flac, m4a, ogg, mp4…) a **tablatura e spartito per c
 ```
 ./chitarratab.sh canzone.mp3                 # chitarra sola o quasi
 ./chitarratab.sh canzone.mp3 --separa        # band completa: isola prima la chitarra
+./chitarratab.sh canzone.mp3 --togli-voce --parte solista   # senza voce, solo la linea solista
 ./chitarratab.sh canzone.mp3 --capo 2 --accordatura drop-d --latino
 ```
 
@@ -30,6 +31,9 @@ Per correggere: apri la `.scraft` in SoundCraft, ascolta MIDI e audio insieme, s
 
 ## Opzioni utili
 
+- `--togli-voce`: toglie solo la voce, in pochi secondi (Spleeter, lo stesso modello dell'app). Su 4 brani con voce, le note cantate finite nella tab passano dal 39–66% all'1–4%. Basso e tastiere restano: per quelli serve `--separa`.
+- `--parte solista|ritmica`: divide le note tra una linea melodica e gli accordi (`parts.py`). È una stima basata su altezza e accordi: su un mix sintetico trova il 65–96% dell'assolo, ma qualche nota passa da una parte all'altra.
+- `--posizione lati|sinistra|destra`: tiene solo ciò che suona in quella zona dello stereo. È il modo migliore per isolare una chitarra quando due stanno ai lati opposti.
 - `--sensibilita 0.1–0.9` (default 0.4): più alta = più note, anche false.
 - `--bpm 92` se il tempo rilevato è doppio o dimezzato; `--battiti 3` per i 3/4; `--levare 1` se il brano parte in levare.
 - `--accordatura` `standard`, `drop-d`, `half-down`, `open-g`, `open-d`, `dadgad`, oppure note MIDI `40,45,50,55,59,64`.
@@ -40,6 +44,7 @@ Per correggere: apri la `.scraft` in SoundCraft, ascolta MIDI e audio insieme, s
 - La qualità dipende molto dal mix: chitarra sola > chitarra isolata con demucs > band completa senza `--separa`.
 - Le note che attraversano la stanghetta vengono troncate nello spartito, mentre il MIDI le tiene intere. Nello spartito c'è una sola voce.
 - Non riconosce le tecniche (bending, slide, hammer-on, palm mute) né il verso della pennata.
+- Sui brani densi il tempo stimato può risultare doppio, dimezzato o sbagliato, e con lui la griglia dei quarti: in quel caso indica `--bpm`.
 - Su chitarra sintetica di prova: recall ~89% e precisione ~81% sulle note; tempo, tonalità e accordi corretti (`tests/eval.py`).
 
 ## Sviluppo
@@ -53,8 +58,8 @@ PYTHONPATH=. .venv/bin/python tests/eval.py prova.wav vero.json
 
 ## App Android: Chitarra Ortix
 
-In `android/` c'è la stessa pipeline portata in Kotlin, che gira tutta sul telefono: decodifica con MediaCodec, ricampionamento a 22050 Hz, basic-pitch in ONNX con onnxruntime-android, poi pulizia delle note, griglia ritmica, diteggiatura, accordi, tab, MusicXML e MIDI. Non ci sono demucs né SoundCraft. Package `dev.ortix.chitarra`, pubblicata su Zapstore (`zapstore.yaml`).
+In `android/` c'è la stessa pipeline portata in Kotlin, che gira tutta sul telefono: decodifica con MediaCodec, ricampionamento a 22050 Hz, basic-pitch in ONNX con onnxruntime-android, poi pulizia delle note, griglia ritmica, diteggiatura, accordi, tab, MusicXML e MIDI. Toglie la voce con Spleeter e ha le stesse scelte di parte e posizione; non ci sono demucs né SoundCraft. Nella tab i quarti sono in rosso; l'ascolto ha cursore, pausa, «Da capo», ripetizione della riga o di tutto, e toccando la tab si parte da lì (`TabLayout.kt` ricava le colonne dal testo e i tempi dal MIDI, quindi vale anche per le trascrizioni vecchie). Package `dev.ortix.chitarra`, pubblicata su Zapstore (`zapstore.yaml`).
 
-- I test di parità (`android/app/src/test`) confrontano il Kotlin con il Python su dati di riferimento generati da `tests/dump_fixture.py`: note, battiti, accordi e tab devono essere identici. Se cambi l'algoritmo in Python, rigenera i dati e porta la modifica anche in Kotlin.
+- I test di parità (`android/app/src/test`) confrontano il Kotlin con il Python su dati di riferimento generati da `tests/dump_fixture.py`: note, battiti, accordi e tab devono essere identici. Se cambi l'algoritmo in Python, rigenera i dati (anche `tests/dump_parts.py` per solista/ritmica) e porta la modifica anche in Kotlin.
 - Build: `cd android && JAVA_HOME=~/Android/jdk-21 ANDROID_HOME=~/Android/Sdk ./gradlew testDebugUnitTest assembleRelease`
 - La firma di release legge `android/keystore.properties`, che non è nel repository.

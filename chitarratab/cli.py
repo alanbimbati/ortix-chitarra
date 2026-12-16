@@ -8,11 +8,13 @@ import tempfile
 from . import chords as chordmod
 from .fretboard import assign_frets
 from .model import TUNINGS
+from .parts import PARTS, select_part
 from .render_text import render_tab, string_labels
 from .render_xml import to_midi, to_musicxml
 from .rhythm import beat_grid, estimate_key, quantize
 from .soundcraft import build_session
 from .transcribe import decode_with_soundcraft, separate_guitar, transcribe
+from .voice import POSITIONS, isolate_file
 
 log = logging.getLogger("chitarratab")
 
@@ -32,6 +34,12 @@ def main(argv=None):
     ap.add_argument("-o", "--out", type=pathlib.Path, help="cartella di uscita (default: <nome>_tab)")
     ap.add_argument("--separa", action="store_true",
                     help="isola la chitarra con demucs prima di trascrivere (brani con band completa)")
+    ap.add_argument("--togli-voce", action="store_true",
+                    help="toglie solo la voce (veloce, stesso modello dell'app Android); --separa la esclude già")
+    ap.add_argument("--posizione", choices=POSITIONS, default="tutto",
+                    help="dove suona la chitarra nello stereo: utile se due chitarre sono ai lati opposti")
+    ap.add_argument("--parte", choices=PARTS, default="tutte",
+                    help="solista = una linea melodica, ritmica = accordi e accompagnamento")
     ap.add_argument("--accordatura", type=parse_tuning, default="standard",
                     help="standard, drop-d, half-down, open-g, open-d, dadgad o note MIDI (40,45,50,55,59,64)")
     ap.add_argument("--capo", type=int, default=0)
@@ -54,7 +62,7 @@ def main(argv=None):
     opens = [t + a.capo for t in tuning]
     out = a.out or a.audio.with_name(a.audio.stem + "_tab")
     out.mkdir(parents=True, exist_ok=True)
-    name = a.audio.stem
+    name = a.audio.stem + (f" - {a.parte}" if a.parte != "tutte" else "")
 
     with tempfile.TemporaryDirectory(prefix="chitarratab_") as tmp:
         tmp = pathlib.Path(tmp)
@@ -69,6 +77,15 @@ def main(argv=None):
         else:
             log.info("2/5 separazione saltata (usa --separa per brani con band completa)")
 
+        if (a.togli_voce and not a.separa) or a.posizione != "tutto":
+            log.info("    tolgo la voce" if a.togli_voce and not a.separa else "    scelgo la posizione nello stereo")
+            try:
+                source = isolate_file(source, tmp / f"{name} senza voce.wav",
+                                      a.togli_voce and not a.separa, a.posizione)
+            except ValueError as e:
+                log.error("%s", e)
+                return 1
+
         log.info("3/5 trascrizione polifonica (basic-pitch)")
         onset = 1.0 - min(0.9, max(0.1, a.sensibilita))
         notes = transcribe(source, min(opens), max(opens) + a.max_tasto, onset_threshold=onset)
@@ -79,6 +96,10 @@ def main(argv=None):
 
         log.info("4/5 tempo, quantizzazione e diteggiatura")
         grid = beat_grid(source, notes, bpm=a.bpm, beats_per_bar=a.battiti)
+        notes = select_part(notes, a.parte)
+        if not notes:
+            log.error("nessuna nota per la parte %s: prova --parte tutte", a.parte)
+            return 1
         slices, start = quantize(notes, grid, pickup_beats=a.levare)
         slices = assign_frets(slices, tuning, capo=a.capo, max_fret=a.max_tasto)
         steps_per_bar = grid.sub * grid.beats_per_bar

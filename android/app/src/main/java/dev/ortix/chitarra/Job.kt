@@ -9,6 +9,7 @@ import dev.ortix.chitarra.core.AudioDecoder
 import dev.ortix.chitarra.core.BasicPitch
 import dev.ortix.chitarra.core.Options
 import dev.ortix.chitarra.core.Pipeline
+import dev.ortix.chitarra.core.VoiceModel
 
 /** Una trascrizione alla volta, in un thread che sopravvive alla rotazione dello schermo. */
 object Job {
@@ -51,11 +52,13 @@ object Job {
             try {
                 val m = model ?: BasicPitch(app.assets.open("basic_pitch.onnx").readBytes()).also { model = it }
                 val pcm = AudioDecoder.decode(app, uri) { post(State.Running(title, "Leggo il file", it)) }
-                require(pcm.samples.size > pcm.rate) { "Il file è troppo corto" }
-                val t = Pipeline.transcribe(m, pcm.samples, pcm.rate, title, options) { stage, f ->
+                require(pcm.left.size > pcm.rate) { "Il file è troppo corto" }
+                val t = Pipeline.transcribe(m, { VoiceModel(app.assets.open("spleeter_vocals.onnx").readBytes()) }, pcm, title, options) { stage, f ->
                     post(State.Running(title, stage, f))
                 }
                 post(State.Done(Store.save(app, t).id))
+            } catch (e: OutOfMemoryError) {
+                post(State.Failed("Il brano è troppo lungo per la memoria del telefono: prova con un file più corto"))
             } catch (e: Throwable) {
                 post(State.Failed(e.message ?: e.javaClass.simpleName))
             }

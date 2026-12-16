@@ -37,6 +37,16 @@
 
         <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical">
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/removeVoice" android:layout_width="match_parent" android:layout_height="48dp"
+                android:text="Togli la voce" android:textColor="@color/color_text" />
+            <TextView style="@style/Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="8dp" android:text="Quale chitarra" />
+            <Spinner android:id="@+id/part" android:layout_width="match_parent" android:layout_height="48dp" />
+            <TextView style="@style/Label" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="8dp" android:text="Dove suona nello stereo (ascolta in cuffia: spesso due chitarre stanno ai lati opposti)" />
+            <Spinner android:id="@+id/position" android:layout_width="match_parent" android:layout_height="48dp" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical">
             <TextView style="@style/Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Accordatura" />
             <Spinner android:id="@+id/tuning" android:layout_width="match_parent" android:layout_height="48dp" />
 
