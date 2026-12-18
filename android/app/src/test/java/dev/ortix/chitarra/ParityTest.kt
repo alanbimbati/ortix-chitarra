@@ -78,7 +78,7 @@ class ParityTest {
         val expCh = exp.getJSONObject("chords")
         assertEquals(expCh.keys().asSequence().associate { it.toInt() to expCh.getString(it) }, ch)
         val (tonic, minor, _) = h.key()
-        val header = "prova\nAccordatura: E A D G B e\nTempo: ${Math.round(grid.bpm)} BPM  Tonalità: ${Chords.NAMES_EN[tonic]}${if (minor) "m" else ""}  (4/4, un trattino = 1/16)\n"
+        val header = "prova\nAccordatura: E A D G B e\nTempo: ${Math.round(grid.bpm)} BPM  Tonalità: ${Chords.NAMES_EN[tonic]}${if (minor) "m" else ""}  (4/4, un trattino = 1/16, = la nota continua)\n"
         assertEquals(exp.getString("tab"), Render.tab(slices, std, 16, ch, 4, header, std))
     }
 
@@ -175,5 +175,25 @@ class ParityTest {
         val times = (0 until 15).flatMap { b -> (0 until 4).map { beats[b] + (beats[b + 1] - beats[b]) * it / 4 } }.toDoubleArray()
         val ms = MidiClock(Render.midi(slices, Grid(times, beats, 4, 120.0, 4), 4)).stepTimes(t)
         for (i in 0 until 48) assertEquals(times[i + 4] * 1000, ms[i].toDouble(), 2.0)
+    }
+
+    @Test fun oldTabsWithTheExtraDashStillLineUp() {
+        // fino alla 1.2: un trattino dopo ogni stanghetta, e colonne tutte larghe 1 (il caso che si confonde)
+        val empty = "-" + "--".repeat(16) + "|"
+        val rows = listOf("e", "B", "G", "D").map { "$it|$empty" } + "A|-----3-${"--".repeat(13)}|" + "E|$empty"
+        val text = "x\nTempo: 90 BPM  Tonalità: Am  (4/4, un trattino = 1/16)\n\n[battuta 1]\n" + rows.joinToString("\n") + "\n"
+        val t = TabLayout(text)
+        assertEquals(16, t.steps.size)
+        assertEquals(listOf(2), t.steps.indices.filter { t.steps[it].hasNote })
+        assertEquals('3', text[t.steps[2].offsets[4]])
+    }
+
+    @Test fun sustainedNotesShowAndStopOnTheSameString() {
+        val slices = listOf(Slice(0, 4, listOf(45), listOf(0.8), listOf(1 to 0)), Slice(4, 8, listOf(57), listOf(0.8), listOf(1 to 12)),
+            Slice(8, 2, listOf(47), listOf(0.8), listOf(1 to 2)))
+        val text = Render.tab(slices, std, 16, emptyMap(), 1, "", std)
+        assertTrue(text, text.contains("\nA|0======-12======-2==-------------|\n"))
+        val t = TabLayout(text)
+        assertEquals(listOf(0, 4, 8), t.steps.indices.filter { t.steps[it].hasNote })
     }
 }

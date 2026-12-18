@@ -145,6 +145,16 @@ def test_lead_split():
     assert select_part(only_chords, "solista") == []
 
 
+def test_tab_starts_on_the_beat_and_shows_how_long_notes_ring():
+    from chitarratab.render_text import render_tab
+    sl = [Slice(0, 4, [45], [0.8], [(1, 0)]), Slice(4, 8, [57], [0.8], [(1, 12)]), Slice(8, 2, [47], [0.8], [(1, 2)])]
+    rows = render_tab(sl, STD, 16, bars_per_line=1).splitlines()
+    a = next(r for r in rows if r.startswith("A|"))
+    # niente trattino prima del primo sedicesimo; il 12 si ferma quando la stessa corda suona il 2
+    assert a == "A|0======-12======-2==-------------|"
+    assert rows[1] == "e|" + "-" * 33 + "|"  # la colonna del 12 è larga 3 su tutte le corde
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -43,7 +43,7 @@ ch = {k: C.chord_name(v) for k, v in h.track(slices, start, 4).items()}
 tonic, mode, fifths = h.key
 json.dump([[[t + capo for t in tun], r, q, shapes(r, q, [t + capo for t in tun])] for tun in TUNINGS.values() for capo in (0, 2)
            for r in range(12) for q in C.QUALITIES], open(out / "shapes.json", "w"))
-header = f"prova\nAccordatura: {' '.join(n.strip() for n in string_labels([40,45,50,55,59,64]))}\nTempo: {grid.bpm:.0f} BPM  Tonalità: {C.NAMES_EN[tonic] + ('m' if mode == 'minor' else '')}  (4/4, un trattino = 1/16)\n"
+header = f"prova\nAccordatura: {' '.join(n.strip() for n in string_labels([40,45,50,55,59,64]))}\nTempo: {grid.bpm:.0f} BPM  Tonalità: {C.NAMES_EN[tonic] + ('m' if mode == 'minor' else '')}  (4/4, un trattino = 1/16, = la nota continua)\n"
 tab = render_tab(slices, [40, 45, 50, 55, 59, 64], 16, ch, 4, header, [40, 45, 50, 55, 59, 64])
 json.dump({"frames": int(act["note"].shape[0]), "duration": dur,
            "raw": [[n.start, n.end, n.pitch, n.vel] for n in raw],

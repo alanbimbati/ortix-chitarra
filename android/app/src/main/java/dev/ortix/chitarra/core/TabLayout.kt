@@ -7,6 +7,9 @@ class TabLayout(text: String, private val stepsPerBar: Int = 16) {
 
     val steps = ArrayList<Step>()
 
+    /** Fino alla 1.2 ogni battuta partiva con un trattino in più: si riconosce dalla legenda di allora. */
+    private val skip = if (text.contains("un trattino = 1/16)")) 2 else 1
+
     init {
         val lines = text.split("\n")
         val starts = IntArray(lines.size)
@@ -24,26 +27,33 @@ class TabLayout(text: String, private val stepsPerBar: Int = 16) {
     }
 
     private fun readBlock(rows: List<String>, starts: IntArray, block: Int) {
-        val len = rows.minOf { it.length }
-        var c = rows[0].indexOf('|')
-        while (c + 2 < len) {
-            c += 2 // la stanghetta e il trattino che la segue
-            for (k in 0 until stepsPerBar) {
-                if (c >= len) return
-                var w = 1
-                var note = false
-                for (r in rows) {
-                    var d = 0
-                    while (c + d < r.length && r[c + d].isDigit()) d++
-                    if (d > 0) { note = true; w = maxOf(w, d) }
-                }
-                steps.add(Step(IntArray(rows.size) { starts[it] + c }, w, block, note))
-                c += w + 1
-            }
+        val bars = rows[0].indices.filter { rows[0][it] == '|' }
+        for (b in 0 until bars.size - 1) {
+            val cols = readBar(rows, bars[b] + skip, bars[b + 1]) ?: readBar(rows, bars[b] + 3 - skip, bars[b + 1]) ?: return
+            for ((c, w, note) in cols) steps.add(Step(IntArray(rows.size) { starts[it] + c }, w, block, note))
         }
     }
 
-    private companion object { val ROW = Regex("^[A-Ga-g][#b]? *\\|-.*\\|$") }
+    /** Le colonne (inizio, larghezza, c'è un tasto) della battuta, se partendo da `from` finiscono proprio sulla stanghetta. */
+    private fun readBar(rows: List<String>, from: Int, bar: Int): List<Triple<Int, Int, Boolean>>? {
+        val cols = ArrayList<Triple<Int, Int, Boolean>>()
+        var c = from
+        for (k in 0 until stepsPerBar) {
+            if (c >= bar) return null
+            var w = 1
+            var note = false
+            for (r in rows) {
+                var d = 0
+                while (c + d < r.length && r[c + d].isDigit()) d++
+                if (d > 0) { note = true; w = maxOf(w, d) }
+            }
+            cols.add(Triple(c, w, note))
+            c += w + 1
+        }
+        return if (c == bar) cols else null
+    }
+
+    private companion object { val ROW = Regex("^[A-Ga-g][#b]? *\\|[-=0-9].*\\|$") }
 }
 
 /** Istante (ms) di ogni tick del MIDI prodotto da Render.midi, per far scorrere il cursore. */

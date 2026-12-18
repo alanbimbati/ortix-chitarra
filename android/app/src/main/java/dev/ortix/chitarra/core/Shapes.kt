@@ -100,5 +100,5 @@ class ChordSheet(text: String) {
         }
     }
 
-    private companion object { val ROW = Regex("^[A-Ga-g][#b]? *\\|-") }
+    private companion object { val ROW = Regex("^[A-Ga-g][#b]? *\\|[-=0-9]") }
 }

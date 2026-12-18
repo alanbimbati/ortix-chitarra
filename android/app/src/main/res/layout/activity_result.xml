@@ -23,6 +23,7 @@
 
         <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none" android:paddingTop="8dp">
             <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+                <Button android:id="@+id/source" style="@style/Button.Outline" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:text="Suono: MIDI" />
                 <Button android:id="@+id/openChords" style="@style/Button.Outline" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Accordi e tonalità" />
                 <Button android:id="@+id/shareTab" style="@style/Button.Outline" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Condividi tab" />
                 <Button android:id="@+id/shareXml" style="@style/Button.Outline" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Spartito (MusicXML)" />
@@ -31,7 +32,7 @@
         </HorizontalScrollView>
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="6dp">
-            <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="In rosso i quarti. Tocca la tab per ascoltare da lì" />
+            <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="In rosso i quarti, = la nota continua. Tocca la tab per ascoltare da lì" />
             <TextView android:id="@+id/smaller" android:layout_width="44dp" android:layout_height="40dp" android:gravity="center" android:text="A−" android:textColor="@color/color_text" android:background="?attr/selectableItemBackgroundBorderless" />
             <TextView android:id="@+id/bigger" android:layout_width="44dp" android:layout_height="40dp" android:gravity="center" android:text="A+" android:textColor="@color/color_text" android:textSize="17sp" android:background="?attr/selectableItemBackgroundBorderless" />
         </LinearLayout>

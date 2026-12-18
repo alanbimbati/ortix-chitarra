@@ -12,6 +12,8 @@ object Store {
         val xml get() = File(dir, "$safeName.musicxml")
         val midi get() = File(dir, "$safeName.mid")
         val tabFile get() = File(dir, "$safeName.tab.txt")
+        /** Copia del brano, per ascoltarlo al posto del MIDI (solo nelle trascrizioni dalla 1.3). */
+        val original get() = dir.listFiles()?.firstOrNull { it.name.startsWith("originale.") }
         private val safeName get() = title.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_").take(60).ifBlank { "trascrizione" }
     }
 

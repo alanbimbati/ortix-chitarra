@@ -163,12 +163,15 @@ def to_midi(slices, grid, start_index, path, program=25):
         last = tick
     track.append(mido.MetaMessage("track_name", name="Chitarra", time=0))
     track.append(mido.Message("program_change", program=program, time=0))
+    from .render_text import ringing
+
+    ends = ringing(slices)  # la nota dura quanto nella tab: si ferma se la sua corda suona un'altra nota
     evs = []
-    for s in slices:
+    for i, s in enumerate(slices):
         t0 = lead + (s.on + start_index) * step_ticks
-        for p, v in zip(s.pitches, s.vels):
+        for (st, _), p, v in zip(s.frets, s.pitches, s.vels):
             evs.append((t0, 1, p, max(20, min(127, int(30 + 97 * v)))))
-            evs.append((t0 + s.dur * step_ticks, 0, p, 0))
+            evs.append((lead + (ends[(i, st)] + start_index) * step_ticks, 0, p, 0))
     evs.sort(key=lambda e: (e[0], e[1]))
     last = 0
     for t, kind, p, vel in evs:

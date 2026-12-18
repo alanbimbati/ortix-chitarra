@@ -13,27 +13,51 @@ object Render {
         return names.map { it.padEnd(w) }
     }
 
+    /** Fine (in sedicesimi) di ogni nota, chiave indice*16+corda: una corda smette di suonare quando ne parte un'altra sulla stessa corda. */
+    fun ringing(slices: List<Slice>): Map<Long, Int> {
+        val ends = HashMap<Long, Int>()
+        val next = HashMap<Int, Int>()
+        for (i in slices.indices.reversed()) {
+            val s = slices[i]
+            for ((st, _) in s.frets) {
+                ends[i.toLong() * 16 + st] = minOf(s.on + s.dur, next[st] ?: (s.on + s.dur))
+                next[st] = s.on
+            }
+        }
+        return ends
+    }
+
     fun tab(slices: List<Slice>, opens: IntArray, stepsPerBar: Int, chords: Map<Int, String>,
             barsPerLine: Int, header: String, tuning: IntArray): String {
         val nStr = opens.size
         val labels = stringLabels(tuning)
         val end = slices.maxOfOrNull { it.on + 1 } ?: 1
         val nBars = (end + stepsPerBar - 1) / stepsPerBar
-        val cells = HashMap<Long, String>()
-        for (s in slices) for ((st, f) in s.frets) cells[s.on.toLong() * 16 + st] = f.toString()
+        // (testo, la nota continua nel sedicesimo dopo); testo vuoto = la nota suona ancora
+        val cells = HashMap<Long, Pair<String, Boolean>>()
+        val ends = ringing(slices)
+        for ((i, s) in slices.withIndex()) for ((st, f) in s.frets) {
+            val end = ends[i.toLong() * 16 + st]!!
+            cells[s.on.toLong() * 16 + st] = f.toString() to (end > s.on + 1)
+            for (k in s.on + 1 until end) cells[k.toLong() * 16 + st] = "" to (k + 1 < end)
+        }
 
         fun barBlock(b: Int): Pair<String, List<String>> {
             var chordLine = ""
             val lines = MutableList(nStr) { "" }
             for (k in 0 until stepsPerBar) {
                 val step = b * stepsPerBar + k
-                val col = (nStr - 1 downTo 0).map { cells[step.toLong() * 16 + it] ?: "" }
-                val w = maxOf(1, col.maxOf { it.length }) + 1
+                val col = (nStr - 1 downTo 0).map { cells[step.toLong() * 16 + it] }
+                val w = maxOf(1, col.maxOf { it?.first?.length ?: 0 }) + 1
                 val ch = chords[step]
                 if (ch != null) chordLine = chordLine.padEnd(lines[0].length) + ch + " "
                 for (i in col.indices) {
                     val c = col[i]
-                    lines[i] += if (c.isNotEmpty()) c.padEnd(w - 1, '-') + "-" else "-".repeat(w)
+                    lines[i] += when {
+                        c == null -> "-".repeat(w)
+                        c.first.isNotEmpty() -> c.first.padEnd(w, if (c.second) '=' else '-') // attacco
+                        else -> "=".repeat(w - 1) + if (c.second) "=" else "-"                  // la nota suona ancora
+                    }
                 }
             }
             return chordLine to lines
@@ -43,13 +67,13 @@ object Render {
         if (header.isNotEmpty()) sb.append(header).append('\n')
         var first = 0
         while (first < nBars) {
-            var chordRow = " ".repeat(labels[0].length + 1)
+            var chordRow = " ".repeat(labels[0].length)
             var rows = (0 until nStr).map { labels[nStr - 1 - it] + "|" }
             for (b in first until minOf(first + barsPerLine, nBars)) {
                 val (ch, lines) = barBlock(b)
                 val base = rows[0].length
-                chordRow = chordRow.padEnd(base + 1) + ch
-                rows = rows.zip(lines).map { (r, l) -> "$r-$l|" }
+                chordRow = chordRow.padEnd(base) + ch
+                rows = rows.zip(lines).map { (r, l) -> "$r$l|" }
             }
             sb.append("[battuta ${first + 1}]\n")
             if (chordRow.isNotBlank()) sb.append(chordRow.trimEnd()).append('\n')
@@ -216,11 +240,13 @@ object Render {
         vlq(trk, 0); trk.write(0xC0); trk.write(program)
         data class Ev(val t: Int, val kind: Int, val p: Int, val v: Int)
         val evs = ArrayList<Ev>()
-        for (s in slices) {
+        val ends = ringing(slices) // la nota dura quanto nella tab: si ferma se la sua corda suona un'altra nota
+        for ((i, s) in slices.withIndex()) {
             val t0 = lead + (s.on + startIndex) * stepTicks
-            for ((p, v) in s.pitches.zip(s.vels)) {
-                evs.add(Ev(t0, 1, p, (30 + 97 * v).toInt().coerceIn(20, 127)))
-                evs.add(Ev(t0 + s.dur * stepTicks, 0, p, 0))
+            for (k in s.pitches.indices) {
+                val end = s.frets.getOrNull(k)?.let { ends[i.toLong() * 16 + it.first] } ?: (s.on + s.dur)
+                evs.add(Ev(t0, 1, s.pitches[k], (30 + 97 * s.vels[k]).toInt().coerceIn(20, 127)))
+                evs.add(Ev(lead + (end + startIndex) * stepTicks, 0, s.pitches[k], 0))
             }
         }
         evs.sortWith(compareBy({ it.t }, { it.kind }))

@@ -55,7 +55,7 @@ object Pipeline {
         val keyName = names[tonic] + if (minor) "m" else ""
         val tuningTxt = Render.stringLabels(o.tuning).joinToString(" ") { it.trim() }
         val header = "$title\nAccordatura: $tuningTxt" + (if (o.capo > 0) "  Capo: ${o.capo}" else "") +
-            "\nTempo: ${Math.round(grid.bpm)} BPM  Tonalità: $keyName  (${o.beatsPerBar}/4, un trattino = 1/16)\n"
+            "\nTempo: ${Math.round(grid.bpm)} BPM  Tonalità: $keyName  (${o.beatsPerBar}/4, un trattino = 1/16, = la nota continua)\n"
         val tab = Render.tab(slices, opens, spb, chords, o.barsPerLine, header, o.tuning)
         val xml = Render.musicXml(slices, opens, o.capo, spb, grid.beatsPerBar, grid.bpm, fifths, minor, chords, title)
         val midi = Render.midi(slices, grid, start)

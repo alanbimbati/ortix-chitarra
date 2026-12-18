@@ -43,6 +43,21 @@ object Job {
         return (name ?: uri.lastPathSegment ?: "Canzone").substringBeforeLast('.')
     }
 
+    /** Copia il brano accanto alla trascrizione; se non si può, si ascolta solo il MIDI. */
+    private fun keepOriginal(ctx: Context, uri: Uri, item: Store.Item) {
+        var name: String? = null
+        try {
+            ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) name = c.getString(0)
+            }
+        } catch (_: Exception) {}
+        val ext = name?.substringAfterLast('.', "")?.lowercase()?.takeIf { it.matches(Regex("[a-z0-9]{1,5}")) } ?: "audio"
+        val f = java.io.File(item.dir, "originale.$ext")
+        try {
+            ctx.contentResolver.openInputStream(uri)?.use { i -> f.outputStream().use { i.copyTo(it) } }
+        } catch (_: Exception) { f.delete() }
+    }
+
     fun start(ctx: Context, uri: Uri, options: Options): Boolean {
         if (state is State.Running) return false
         val app = ctx.applicationContext
@@ -56,7 +71,9 @@ object Job {
                 val t = Pipeline.transcribe(m, { VoiceModel(app.assets.open("spleeter_vocals.onnx").readBytes()) }, pcm, title, options) { stage, f ->
                     post(State.Running(title, stage, f))
                 }
-                post(State.Done(Store.save(app, t).id))
+                val item = Store.save(app, t)
+                keepOriginal(app, uri, item)
+                post(State.Done(item.id))
             } catch (e: OutOfMemoryError) {
                 post(State.Failed("Il brano è troppo lungo per la memoria del telefono: prova con un file più corto"))
             } catch (e: Throwable) {

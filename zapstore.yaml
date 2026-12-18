@@ -1,4 +1,4 @@
-release_source: ./android/app/build/outputs/apk/release/dev.ortix.chitarra-1.2.0.apk
+release_source: ./android/app/build/outputs/apk/release/dev.ortix.chitarra-1.3.0.apk
 name: Chitarra Ortix
 summary: Dalla canzone alla tablatura per chitarra, direttamente sul telefono e senza internet.
 description: |
@@ -9,7 +9,7 @@ description: |
   - **Diteggiatura comoda**: per ogni accordo l'app sceglie posizioni basse, corde a vuoto e pochi spostamenti della mano.
   - **Accordature** standard, drop D, mezzo tono sotto, open G, open D e DADGAD, più il **capotasto**.
   - **Toglie la voce** e, se vuoi, trascrive **solo la chitarra solista o solo la ritmica**, oppure solo quella a sinistra o a destra nello stereo.
-  - **Ascolta** la trascrizione con il cursore che scorre sulla tab: pausa, da capo, ripetizione della riga, e parti da dove tocchi. I **quarti sono in rosso** per leggere meglio il ritmo.
+  - **Ascolta** la trascrizione con il cursore che scorre sulla tab: pausa, da capo, ripetizione della riga, e parti da dove tocchi. Puoi ascoltare il MIDI o **il brano originale**. I **quarti sono in rosso** e **«=» mostra quanto dura ogni nota**.
   - **Esporta** la tablatura in testo, lo **spartito in MusicXML** (pentagramma + TAB, da aprire in MuseScore o TuxGuitar) e il **MIDI**.
 
   La trascrizione usa il modello open source basic-pitch di Spotify e avviene **tutta sul telefono**: nessun file viene inviato, nessun account, nessuna pubblicità. Funziona meglio con la chitarra sola o in primo piano; con la band completa basso e tastiere possono finire nella trascrizione. Non riconosce ancora bending, slide e hammer-on.
@@ -18,7 +18,7 @@ description: |
 
   ---
 
-  **Chitarra Ortix** turns a song into guitar tablature on your phone: notes with string and fret, chords, key, vocal removal, lead/rhythm split, playback with a moving cursor and looping, and a MusicXML score (staff + TAB) and MIDI to export. Transcription runs fully on-device with Spotify's open-source basic-pitch model. Offline, no ads, no account, open source (MIT). In-app text is in Italian.
+  **Chitarra Ortix** turns a song into guitar tablature on your phone: notes with string and fret, chords, key, vocal removal, lead/rhythm split, note durations, playback of the MIDI or the original song with a moving cursor and looping, and a MusicXML score (staff + TAB) and MIDI to export. Transcription runs fully on-device with Spotify's open-source basic-pitch model. Offline, no ads, no account, open source (MIT). In-app text is in Italian.
 release_notes: ./CHANGELOG.md
 license: MIT
 website: https://ortix.vercel.app/

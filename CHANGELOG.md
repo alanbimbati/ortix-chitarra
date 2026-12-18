@@ -1,5 +1,12 @@
 # Novità
 
+## 1.3.0
+
+- La tab parte subito dal primo quarto: tolto il trattino in più all'inizio di ogni battuta.
+- Si vede quanto dura ogni nota: «=» finché suona, e una nota si ferma quando sulla stessa corda ne parte un'altra.
+- L'ascolto MIDI suona le note per quanto sono scritte, quindi non si sentono più note lunghe che nella tab non si vedono.
+- «Suono: originale»: puoi ascoltare il brano vero al posto del MIDI, con il cursore che scorre lo stesso (per le nuove trascrizioni).
+
 ## 1.2.0
 
 - Nuova schermata «Accordi e tonalità»: le posizioni di ogni accordo, il giro battuta per battuta, il cambio di tonalità e il capotasto. «Più facile» trova il capotasto con gli accordi più comodi. Funziona anche con le trascrizioni già salvate.

@@ -118,7 +118,7 @@ def main(argv=None):
         log.info("5/5 scrittura file")
         tuning_txt = " ".join(n.strip() for n in string_labels(tuning))
         header = (f"{name}\nAccordatura: {tuning_txt}" + (f"  Capo: {a.capo}" if a.capo else "")
-                  + f"\nTempo: {grid.bpm:.0f} BPM  Tonalità: {key_name}  ({a.battiti}/4, un trattino = 1/16)\n")
+                  + f"\nTempo: {grid.bpm:.0f} BPM  Tonalità: {key_name}  ({a.battiti}/4, un trattino = 1/16, = la nota continua)\n")
         tab = render_tab(slices, opens, steps_per_bar, chords, a.battute_per_riga, header, tuning)
         (out / f"{name}.tab.txt").write_text(tab)
         (out / f"{name}.accordi.txt").write_text(

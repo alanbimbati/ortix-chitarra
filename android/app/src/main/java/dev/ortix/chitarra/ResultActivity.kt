@@ -37,6 +37,7 @@ class ResultActivity : AppCompatActivity() {
     private var loop = Loop.OFF
     private var loopLine = 0
     private var seeking = false
+    private var useOriginal = false   // ascolta il brano invece del MIDI
     private val cursor = ArrayList<BackgroundColorSpan>()
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
@@ -80,6 +81,21 @@ class ResultActivity : AppCompatActivity() {
             loopLine = layout.steps.getOrNull(current)?.line ?: 0
             loopBtn.text = loop.label
         }
+        val sourceBtn = findViewById<Button>(R.id.source)
+        val original = item.original
+        useOriginal = original != null && prefs.getBoolean("original", false)
+        fun showSource() { sourceBtn.text = if (useOriginal) "Suono: originale" else "Suono: MIDI" }
+        showSource()
+        sourceBtn.visibility = if (original != null) android.view.View.VISIBLE else android.view.View.GONE
+        sourceBtn.setOnClickListener {
+            useOriginal = !useOriginal
+            prefs.edit().putBoolean("original", useOriginal).apply()
+            showSource()
+            val playing = player?.isPlaying == true
+            pause()
+            player?.release(); player = null; seeking = false
+            if (playing) playFrom(maxOf(0, current))
+        }
         findViewById<Button>(R.id.shareTab).setOnClickListener { share(item.tabFile, "text/plain", item.tabFile.readText()) }
         findViewById<Button>(R.id.shareXml).setOnClickListener { share(item.xml, "application/vnd.recordare.musicxml+xml") }
         findViewById<Button>(R.id.shareMidi).setOnClickListener { share(item.midi, "audio/midi") }
@@ -120,13 +136,15 @@ class ResultActivity : AppCompatActivity() {
     private fun prepared(): MediaPlayer? = player ?: try {
         val p = MediaPlayer()
         player = p
-        p.setDataSource(item.midi.absolutePath)
+        // il MIDI parte dall'istante 0 del brano: cursore e tocchi valgono per tutti e due
+        val src = (if (useOriginal) item.original else null) ?: item.midi
+        p.setDataSource(src.absolutePath)
         p.setOnSeekCompleteListener { seeking = false }
         p.setOnCompletionListener { finished() }
         p.prepare()
         p
     } catch (e: Exception) {
-        Toast.makeText(this, "Impossibile riprodurre il MIDI", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (useOriginal) "Impossibile riprodurre il brano" else "Impossibile riprodurre il MIDI", Toast.LENGTH_SHORT).show()
         player?.release(); player = null
         null
     }
