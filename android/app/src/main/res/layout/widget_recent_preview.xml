@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="8dp" android:background="@drawable/bg_widget">
+    <TextView android:id="@+id/widgetHeader" android:layout_width="match_parent" android:layout_height="28dp"
+        android:gravity="center_vertical" android:paddingStart="8dp" android:paddingEnd="8dp" android:text="@string/widget_recent_name"
+        android:textColor="@color/color_accent" android:textSize="14sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:paddingStart="8dp"
+                android:text="Canzone di prova\nAm · 96 BPM" android:textColor="@color/color_text" android:textSize="13sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:paddingStart="8dp"
+                android:text="Esercizio due\nDo · 120 BPM" android:textColor="@color/color_text" android:textSize="13sp" />
+</LinearLayout>

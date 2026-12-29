@@ -73,9 +73,7 @@ class MainActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(s: SeekBar?) {}
         })
 
-        findViewById<Button>(R.id.pick).setOnClickListener {
-            pick.launch(arrayOf("audio/*", "video/mp4", "application/ogg"))
-        }
+        findViewById<Button>(R.id.pick).setOnClickListener { pickSong() }
         if (savedInstanceState == null) handleIncoming(intent)
     }
 
@@ -85,6 +83,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleIncoming(i: Intent?) {
+        // riaperta dalle app recenti: il tocco sul widget non va ripetuto
+        if (i != null && i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        when (i?.action) {
+            Widgets.ACTION_PICK -> return pickSong()
+            Widgets.ACTION_OPEN -> return openTab(i.data?.schemeSpecificPart)
+        }
         val uri: Uri? = when (i?.action) {
             Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
                 else @Suppress("DEPRECATION") i.getParcelableExtra(Intent.EXTRA_STREAM)
@@ -93,6 +97,22 @@ class MainActivity : AppCompatActivity() {
         }
         if (uri != null) begin(uri)
     }
+
+    private fun pickSong() {
+        if (Job.state is Job.State.Running) return busy()
+        pick.launch(arrayOf("audio/*", "video/mp4", "application/ogg"))
+    }
+
+    private fun openTab(id: String?) {
+        if (WidgetText.validId(id) && Store.get(this, id!!) != null) {
+            startActivity(Intent(this, ResultActivity::class.java).putExtra("id", id))
+        } else {
+            Toast.makeText(this, "Questa trascrizione non c'è più", Toast.LENGTH_SHORT).show()
+            Widgets.refresh(this)
+        }
+    }
+
+    private fun busy() = Toast.makeText(this, "Aspetta che finisca la trascrizione in corso", Toast.LENGTH_SHORT).show()
 
     private fun options(): Options {
         prefs.edit().putInt("tuning", tuning.selectedItemPosition).putInt("capo", capo.selectedItemPosition)
@@ -113,8 +133,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun begin(uri: Uri) {
-        if (!Job.start(this, uri, options()))
-            Toast.makeText(this, "Aspetta che finisca la trascrizione in corso", Toast.LENGTH_SHORT).show()
+        if (!Job.start(this, uri, options())) busy()
     }
 
     override fun onResume() {
@@ -176,7 +195,7 @@ class MainActivity : AppCompatActivity() {
             v.setOnClickListener { _ -> startActivity(Intent(this, ResultActivity::class.java).putExtra("id", it.id)) }
             v.setOnLongClickListener { _ ->
                 AlertDialog.Builder(this).setTitle("Eliminare «${it.title}»?")
-                    .setPositiveButton("Elimina") { _, _ -> Store.delete(it); refreshHistory() }
+                    .setPositiveButton("Elimina") { _, _ -> Store.delete(this, it); refreshHistory() }
                     .setNegativeButton("Annulla", null).show()
                 true
             }

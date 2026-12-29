@@ -30,6 +30,7 @@ object Store {
         item.tabFile.writeText(t.tab)
         item.xml.writeText(t.musicXml)
         item.midi.writeBytes(t.midi)
+        Widgets.refresh(ctx)
         return item
     }
 
@@ -45,5 +46,8 @@ object Store {
     fun all(ctx: Context): List<Item> =
         (root(ctx).listFiles() ?: emptyArray()).mapNotNull { load(it) }.sortedByDescending { it.created }
 
-    fun delete(item: Item) { item.dir.deleteRecursively() }
+    fun delete(ctx: Context, item: Item) {
+        item.dir.deleteRecursively()
+        Widgets.refresh(ctx)
+    }
 }
