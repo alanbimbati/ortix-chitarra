@@ -69,7 +69,7 @@ Per correggere: apri la `.scraft` in SoundCraft, ascolta MIDI e audio insieme, s
 PYTHONPATH=. .venv/bin/python tests/eval.py prova.wav vero.json
 ```
 
-## App Android: Chitarra Ortix
+## App Android: Ortix Chitarra
 
 In `android/` c'è la stessa pipeline portata in Kotlin, che gira tutta sul telefono: decodifica con MediaCodec, ricampionamento a 22050 Hz, basic-pitch in ONNX con onnxruntime-android, poi pulizia delle note, griglia ritmica, diteggiatura, accordi, tab, MusicXML e MIDI. Toglie la voce con Spleeter e ha le stesse scelte di parte e posizione; non ci sono demucs né SoundCraft. Nella tab i quarti sono in rosso e «=» mostra quanto suona ogni nota (fino alla sua fine o alla nota dopo sulla stessa corda, come nel MIDI); l'ascolto, del MIDI o del brano originale (copiato accanto alla trascrizione), ha cursore, pausa, «Da capo», ripetizione della riga o di tutto. «Accordi e tonalità» mostra le posizioni, cambia tonalità e capotasto e cerca il capotasto più comodo. Nella tab, toccando la tab si parte da lì (`TabLayout.kt` ricava le colonne dal testo e i tempi dal MIDI, quindi vale anche per le trascrizioni vecchie, che avevano un trattino in più dopo ogni stanghetta). Package `dev.ortix.chitarra`, pubblicata su Zapstore (`zapstore.yaml`).
 

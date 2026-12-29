@@ -59,7 +59,7 @@
                     <TextView style="@style/Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tempo (BPM)" />
                     <EditText android:id="@+id/bpm" android:layout_width="match_parent" android:layout_height="48dp"
                         android:hint="automatico" android:inputType="number" android:maxLength="3"
-                        android:textColor="@color/color_text" android:textColorHint="@color/color_text_muted" android:backgroundTint="@color/color_border" />
+                        android:textColor="@color/color_text" android:textColorHint="@color/color_text_muted" android:backgroundTint="@color/color_outline" />
                 </LinearLayout>
             </LinearLayout>
 

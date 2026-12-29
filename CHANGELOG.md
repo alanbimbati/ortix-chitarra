@@ -1,5 +1,10 @@
 # Novità
 
+## 1.3.1
+
+- L'app ora si chiama «Ortix Chitarra».
+- Colori comuni Ortix, in chiaro e in scuro.
+
 ## 1.3.0
 
 - La tab parte subito dal primo quarto: tolto il trattino in più all'inizio di ogni battuta.

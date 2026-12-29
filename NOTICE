@@ -1,4 +1,4 @@
-Chitarra Ortix / ChitarraTab include:
+Ortix Chitarra / ChitarraTab include:
 
 - Il modello di trascrizione di basic-pitch (android/app/src/main/assets/basic_pitch.onnx)
   e un port in Kotlin del suo algoritmo di decodifica delle note.

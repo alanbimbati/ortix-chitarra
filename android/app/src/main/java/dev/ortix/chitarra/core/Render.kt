@@ -192,7 +192,7 @@ object Render {
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
             "<!DOCTYPE score-partwise PUBLIC \"-//Recordare//DTD MusicXML 4.0 Partwise//EN\" \"http://www.musicxml.org/dtds/partwise.dtd\">\n" +
             "<score-partwise version=\"4.0\"><work><work-title>${esc(title)}</work-title></work>" +
-            "<identification><encoding><software>Chitarra Ortix</software></encoding></identification>" +
+            "<identification><encoding><software>Ortix Chitarra</software></encoding></identification>" +
             "<part-list><score-part id=\"P1\"><part-name>Chitarra</part-name><midi-instrument id=\"P1-I1\"><midi-program>26</midi-program></midi-instrument></score-part>" +
             "<score-part id=\"P2\"><part-name>TAB</part-name><midi-instrument id=\"P2-I1\"><midi-program>26</midi-program><volume>0</volume></midi-instrument></score-part></part-list>" +
             "<part id=\"P1\">$staff</part><part id=\"P2\">$tabPart</part></score-partwise>\n"
