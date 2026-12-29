@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ortix Chitarra</string>
+    <string name="widget_new_name">Nuova tab</string>
+    <string name="widget_new_description">Scegli una canzone o riapri l\'ultima tablatura</string>
+    <string name="widget_recent_name">Ultime tab</string>
+    <string name="widget_recent_description">Le ultime trascrizioni salvate</string>
+    <string name="widget_empty_short">Nessuna tab</string>
+    <string name="widget_empty">Ancora nessuna tab.\nTocca per scegliere una canzone.</string>
 </resources>

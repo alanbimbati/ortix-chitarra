@@ -1,5 +1,9 @@
 # Novità
 
+## 1.4.0
+
+- Due widget: «Nuova tab» (scegli una canzone o riapri l'ultima tab) e «Ultime tab» (le ultime trascrizioni).
+
 ## 1.3.1
 
 - L'app ora si chiama «Ortix Chitarra».
