@@ -76,3 +76,7 @@ In `android/` c'è la stessa pipeline portata in Kotlin, che gira tutta sul tele
 - I test di parità (`android/app/src/test`) confrontano il Kotlin con il Python su dati di riferimento generati da `tests/dump_fixture.py`: note, battiti, accordi e tab devono essere identici. Se cambi l'algoritmo in Python, rigenera i dati (anche `tests/dump_parts.py` per solista/ritmica e `tests/dump_beat.py` per i battiti) e porta la modifica anche in Kotlin.
 - Build: `cd android && JAVA_HOME=~/Android/jdk-21 ANDROID_HOME=~/Android/Sdk ./gradlew testDebugUnitTest assembleRelease`
 - La firma di release legge `android/keystore.properties`, che non è nel repository.
+
+## English
+
+Ortix Chitarra turns a song into guitar tablature and sheet music, fully on the phone (Android app in `android/`) or on a computer (Python). Original project, not a fork. MIT licence; third-party models and libraries are listed in `NOTICE`. The app interface is in Italian.
