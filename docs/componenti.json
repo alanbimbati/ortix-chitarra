@@ -1,0 +1,4 @@
+[
+  {"nome": "basic-pitch (modello e port della decodifica)", "versione": "0.4.0", "github": "spotify/basic-pitch", "licenza": "Apache-2.0"},
+  {"nome": "Spleeter 2stems vocals (ONNX fp16, via sherpa-onnx)", "versione": "2stems", "github": "deezer/spleeter", "licenza": "MIT"}
+]
