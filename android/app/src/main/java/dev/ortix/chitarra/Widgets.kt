@@ -41,7 +41,7 @@ object Widgets {
         if (ids.isEmpty()) return
         val last = Store.all(ctx).firstOrNull()
         val v = RemoteViews(ctx.packageName, R.layout.widget_new_tab)
-        v.setTextViewText(R.id.widgetTitle, last?.title ?: ctx.getString(R.string.app_name))
+        v.setTextViewText(R.id.widgetTitle, last?.title ?: ctx.getString(R.string.widget_new_name))
         v.setTextViewText(R.id.widgetMeta,
             last?.let { WidgetText.meta(it.key, it.bpm) } ?: ctx.getString(R.string.widget_empty_short))
         v.setOnClickPendingIntent(R.id.widgetLast, if (last == null) tap(ctx, null) else tap(ctx, ACTION_OPEN, last.id))
