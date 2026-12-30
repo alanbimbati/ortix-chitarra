@@ -1,5 +1,13 @@
 # Novità
 
+## 1.4.2
+
+- Android 7: la tab segue di nuovo il cursore durante l'ascolto e la tastiera non si apre più da sola.
+
+## 1.4.1
+
+- Funziona anche da Android 7.1.
+
 ## 1.4.0
 
 - Due widget: «Nuova tab» (scegli una canzone o riapri l'ultima tab) e «Ultime tab» (le ultime trascrizioni).

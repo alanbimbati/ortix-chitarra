@@ -2,6 +2,8 @@ package dev.ortix.chitarra
 
 import android.app.Activity
 import android.content.res.Configuration
+import android.graphics.Color
+import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.ViewCompat
@@ -12,6 +14,8 @@ import androidx.core.view.WindowInsetsCompat
 fun Activity.fitSystemBars() {
     val root = (findViewById<ViewGroup>(android.R.id.content)).getChildAt(0) ?: return
     val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    // prima di Android 8 i tasti di navigazione sono sempre bianchi: la barra deve restare scura
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) window.navigationBarColor = Color.BLACK
     WindowCompat.getInsetsController(window, window.decorView).apply {
         isAppearanceLightStatusBars = !night
         isAppearanceLightNavigationBars = !night

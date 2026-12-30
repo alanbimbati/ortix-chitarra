@@ -1,4 +1,4 @@
-release_source: ./android/app/build/outputs/apk/release/dev.ortix.chitarra-1.4.0.apk
+release_source: ./android/app/build/outputs/apk/release/dev.ortix.chitarra-1.4.2.apk
 name: Ortix Chitarra
 summary: Dalla canzone alla tablatura per chitarra, direttamente sul telefono e senza internet.
 description: |

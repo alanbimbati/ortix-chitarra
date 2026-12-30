@@ -3,6 +3,7 @@ package dev.ortix.chitarra
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.media.MediaPlayer
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -111,6 +112,8 @@ class ResultActivity : AppCompatActivity() {
         for ((i, step) in layout.steps.withIndex()) if (i % 4 == 0)
             for (o in step.offsets) s.setSpan(ForegroundColorSpan(red), o, o + step.width, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         tab = findViewById(R.id.tab)
+        // Android 7: il testo selezionabile riporta lo scorrimento sulla selezione e il cursore di ascolto esce dallo schermo
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) tab.setTextIsSelectable(false)
         tab.setText(s, TextView.BufferType.SPANNABLE)
         val taps = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapUp(e: MotionEvent): Boolean {
