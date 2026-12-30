@@ -85,5 +85,23 @@
             android:text="Ancora nessuna. Scegli un file audio (mp3, m4a, ogg, flac, wav) o condividilo da un'altra app." />
         <LinearLayout android:id="@+id/history" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" />
+
+        <LinearLayout android:id="@+id/syncCard" style="@style/Card" android:visibility="gone"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+            android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sincronizzazione"
+                android:textSize="18sp" android:textStyle="bold" android:textColor="@color/color_text" />
+            <TextView android:id="@+id/syncState" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingTop="6dp" android:textColor="@color/color_text" />
+            <TextView android:id="@+id/syncText" style="@style/Label" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:paddingTop="4dp" />
+            <Button android:id="@+id/syncMain" style="@style/Button.Accent" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp" />
+            <Button android:id="@+id/syncShare" style="@style/Button.Accent" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Condividi" />
+            <Button android:id="@+id/syncRevoke" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:text="Smetti di condividere" android:textAllCaps="false"
+                android:background="?android:attr/selectableItemBackground" android:textColor="@color/color_text_muted" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

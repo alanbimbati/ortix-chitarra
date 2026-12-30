@@ -10,3 +10,7 @@ Ortix Chitarra / ChitarraTab include:
 
 GuitarSet (Q. Xi, R. Bittner, J. Pauwels, X. Ye, J. P. Bello, ISMIR 2018), CC BY 4.0: usato per tarare e misurare
 il filtro delle note, gli accordi e la diteggiatura. I dati non sono inclusi.
+
+- CentroOrtix (android/app/src/main/java/it/ortix/centro/CentroOrtix.kt), copia senza modifiche del modulo
+  client/ di Ortix, dello stesso autore, per leggere lo stato della sincronizzazione. In Ortix è distribuito
+  sotto GNU GPL versione 3 o successiva.

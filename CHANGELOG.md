@@ -1,5 +1,9 @@
 # Novità
 
+## 1.5.0
+
+- Le trascrizioni possono stare in Ortix/Chitarra, da condividere con un altro dispositivo (serve l'app Ortix). La copia del brano resta sul telefono.
+
 ## 1.4.2
 
 - Android 7: la tab segue di nuovo il cursore durante l'ascolto e la tastiera non si apre più da sola.

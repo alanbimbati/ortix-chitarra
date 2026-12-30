@@ -1,6 +1,7 @@
 package dev.ortix.chitarra
 
 import android.content.Context
+import dev.ortix.chitarra.core.Mirror
 import dev.ortix.chitarra.core.Transcription
 import org.json.JSONArray
 import org.json.JSONObject
@@ -14,10 +15,13 @@ object Store {
         val tabFile get() = File(dir, "$safeName.tab.txt")
         /** Copia del brano, per ascoltarlo al posto del MIDI (solo nelle trascrizioni dalla 1.3). */
         val original get() = dir.listFiles()?.firstOrNull { it.name.startsWith("originale.") }
-        private val safeName get() = title.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_").take(60).ifBlank { "trascrizione" }
+        private val safeName get() = Mirror.safeName(title)
     }
 
-    private fun root(ctx: Context) = File(ctx.filesDir, "trascrizioni").apply { mkdirs() }
+    /** Trascrizioni tolte altrove, e i segni di quelle tolte qui. */
+    fun removed(ctx: Context) = File(ctx.filesDir, "rimosse")
+
+    fun root(ctx: Context) = File(ctx.filesDir, "trascrizioni").apply { mkdirs() }
 
     fun save(ctx: Context, t: Transcription): Item {
         val id = System.currentTimeMillis().toString()
@@ -25,11 +29,12 @@ object Store {
         val meta = JSONObject()
             .put("title", t.title).put("created", id.toLong()).put("bpm", t.bpm).put("key", t.key)
             .put("chords", JSONArray(t.chords)).put("notes", t.noteCount)
-        File(dir, "meta.json").writeText(meta.toString())
-        val item = load(dir)!!
+        val item = Item(id, dir, t.title, id.toLong(), t.bpm, t.key, t.chords)
         item.tabFile.writeText(t.tab)
         item.xml.writeText(t.musicXml)
         item.midi.writeBytes(t.midi)
+        // per ultimo: finché manca, la trascrizione non esiste per nessuno
+        File(dir, "meta.json").writeText(meta.toString())
         Widgets.refresh(ctx)
         return item
     }
@@ -47,6 +52,8 @@ object Store {
         (root(ctx).listFiles() ?: emptyArray()).mapNotNull { load(it) }.sortedByDescending { it.created }
 
     fun delete(ctx: Context, item: Item) {
+        // il segno prima, così la cartella in comune non la rimette mentre si cancella
+        Mirror.forget(removed(ctx), item.id)
         item.dir.deleteRecursively()
         Widgets.refresh(ctx)
     }

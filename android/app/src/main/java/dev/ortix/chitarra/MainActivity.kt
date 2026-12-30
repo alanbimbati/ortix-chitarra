@@ -39,6 +39,11 @@ class MainActivity : AppCompatActivity() {
 
     private val pick = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) begin(uri) }
 
+    private lateinit var syncCard: SyncCard
+    private val folderPick = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        syncCard.picked(it.data?.data)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -74,6 +79,7 @@ class MainActivity : AppCompatActivity() {
         })
 
         findViewById<Button>(R.id.pick).setOnClickListener { pickSong() }
+        syncCard = SyncCard(this, ::refreshHistory) { folderPick.launch(it) }
         if (savedInstanceState == null) handleIncoming(intent)
     }
 
@@ -141,10 +147,12 @@ class MainActivity : AppCompatActivity() {
         Job.listener = ::render
         render(Job.state)
         refreshHistory()
+        syncCard.start()
     }
 
     override fun onPause() {
         super.onPause()
+        syncCard.stop()
         Job.listener = null
     }
 
@@ -169,6 +177,7 @@ class MainActivity : AppCompatActivity() {
                 if (s is Job.State.Done) {
                     Job.consume()
                     refreshHistory()
+                    syncCard.reload()
                     startActivity(Intent(this, ResultActivity::class.java).putExtra("id", s.itemId))
                 } else if (s is Job.State.Failed) {
                     Job.consume()
@@ -195,7 +204,7 @@ class MainActivity : AppCompatActivity() {
             v.setOnClickListener { _ -> startActivity(Intent(this, ResultActivity::class.java).putExtra("id", it.id)) }
             v.setOnLongClickListener { _ ->
                 AlertDialog.Builder(this).setTitle("Eliminare «${it.title}»?")
-                    .setPositiveButton("Elimina") { _, _ -> Store.delete(this, it); refreshHistory() }
+                    .setPositiveButton("Elimina") { _, _ -> Store.delete(this, it); refreshHistory(); syncCard.reload() }
                     .setNegativeButton("Annulla", null).show()
                 true
             }
